@@ -70,12 +70,14 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
 }
 
 
-float Apu::mixer() {
-    // return (channel1.amplitude +
+void Apu::mixer() { // this needs to be something that updates an internal list of values to a vector of amplitudes
+    if (channel2.amplitude > 0) {
+        std::cout << "ch2 amp: " << channel2.amplitude << std::endl;
+    }
+    // int combo = (channel1.amplitude +
     //         channel2.amplitude +
     //         channel3.amplitude +
-    //         channel4.amplitude) / 4.f;
-    printf("ch2: %f\n", channel2.amplitude);
-    return channel2.amplitude;
-    // return 0.f;
+    //         channel4.amplitude) / 4;
+    int combo = channel2.amplitude;
+    audioQueue.push(combo);
 }

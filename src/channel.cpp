@@ -2,6 +2,9 @@
 #include "apu/channel.hpp"
 #include "utils/types.hpp"
 #include "utils/bit.hpp"
+#include "thread"
+
+Channel::Channel() : dutyBit{0} {}; // set dutyBit to 0 on instantiation
 
 
 // Channel 1
@@ -74,23 +77,21 @@ void Channel2::tick(Mmu &memory) {
     NRx3 = memory.getIoRegister(Mmu::NR23);
     NRx4 = memory.getIoRegister(Mmu::NR24);
 
+    lengthTimer = 64 - (NRx1 & 0x3F); // bottom 6 bits (256 - x in the case of channel 3, all others are 64 - x)
+    if (!DACenabled || lengthTimer == 0) {
+        // channel disabled until next trigger event in the case of an empty length timer
+        setEnabled(false, memory);
+    }
+
     // initialize values from registers
     initialVolume = (NRx2 >> 4) & 0xF; // bits 7-4
     isEnvelopeIncreasing = getBit(NRx2, 3);
     selectedDutyCycle = (NRx1 >> 6) & 0x3; // top 2 bits
-    lengthTimer = 64 - (NRx1 & 0x3F); // bottom 6 bits (256 - x in the case of channel 3, all others are 64 - x)
-    if (lengthTimer == 0) {
-        // channel disabled until next trigger event
-        setEnabled(false, memory);
-    }
 
     setPeriod();
 
     if (getBit(NRx4, 7)) trigger(memory);
 
-    if (!DACenabled) {
-        setEnabled(false, memory);
-    }
 
     if (channelEnabled) {
         periodTimer--;
@@ -106,37 +107,18 @@ void Channel2::tick(Mmu &memory) {
     } else {
         amplitude = 0x0;
     }
+
+    // debug(memory);
+    // std::thread dbg(&Channel2::debug, this, std::ref(memory));
+    // dbg.detach();
+    // if (dbg.joinable()) {
+    //     dbg.join();
+    // }
 }
 
-
-/*
-protected void trigger() {
-    if (this.getDacEnable()) {
-        this.setEnabled(true);
-    }
-    if (this.lengthTimer == 0) {
-        this.lengthTimer = this.getMaxLengthTimer();
-        if (this.getLengthEnable() && !isLengthClockStep()) {
-            this.clockLength();
-        }
-    }
-}
-
-protected void clockLength() {
-    if (!this.getLengthEnable()) {
-        return;
-    }
-    if (this.lengthTimer <= 0) {
-        return;
-    }
-    this.lengthTimer--;
-    if (this.lengthTimer <= 0) {
-        this.setEnabled(false);
-    }
-}
-*/
 
 void Channel2::trigger(Mmu &memory) {
+    // printf("ch2 trigger\n");
     if (DACenabled) setEnabled(true, memory);
 
     if (memory.ch2LengthTimer == 0) {
@@ -153,6 +135,7 @@ void Channel2::trigger(Mmu &memory) {
 
 
 void Channel2::tickEnvelopeVolume(Mmu &memory) {
+    // printf("ch2 tick env vol\n");
     if (!channelEnabled) return;
 
     if (period != 0) {
@@ -165,7 +148,7 @@ void Channel2::tickEnvelopeVolume(Mmu &memory) {
 
             if (((envelopeCurrentVolume < 0xF) && isEnvelopeIncreasing) || 
                 (envelopeCurrentVolume > 0x0) && !isEnvelopeIncreasing) {
-                    envelopeCurrentVolume += isEnvelopeIncreasing ? 1 : -1;
+                    envelopeCurrentVolume += (isEnvelopeIncreasing ? 1 : -1);
             } else {
                 memory.ch2EnvelopeUpdating = false;
             }
@@ -203,6 +186,17 @@ void Channel2::setPeriod() {
     period = ((NRx4 & 0x7) << 8) | NRx3;
 }
 
+
+void Channel2::debug(Mmu &memory) {
+    printf("Channel2 - Regs: %02X %02X %02X %02X\n", NRx1, NRx2, NRx3, NRx4);
+    // printf("Channel2 - Length Timer: %d\n", memory.ch2LengthTimer);
+    printf("Channel2 - Duty and Duty Bit: %02x, %d\n", dutyTable[selectedDutyCycle], dutyBit);
+    printf("Channel2 - Amplitude: %i\n", amplitude);
+    printf("Channel2 - Period: %d\n", period);
+    // printf("Channel2 - envelopePeriodTimer: %d\n", envelopePeriodTimer);
+    // printf("Channel2 - Envelope Current Volume: %d\n", memory.ch2EnvelopeCurrentVolume);
+    printf("\n\n");
+}
 
 #pragma endregion
 

@@ -5,6 +5,7 @@
 #include "imgui.h"
 #include "imgui_impl_sdl2.h"
 #include "imgui_impl_sdlrenderer2.h"
+#include "apu/audio.hpp"
 #include "gameboy.hpp"
 #include "utils/file.hpp"
 #include "utils/palette.hpp"
@@ -36,6 +37,7 @@ class Emulator {
         SDL_Texture* gbTexture;
         SDL_Texture* tileDataTexture;
         SDL_Renderer* GetRenderer();
+        AudioPlayer audio;
         std::optional<Gameboy> gameboy;
 
         void handleInput(SDL_Event &event);

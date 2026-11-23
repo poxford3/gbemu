@@ -205,7 +205,7 @@ void Gameboy::updateAudio(uint cycles) {
 void Gameboy::handleInterrupts() {
     Byte pending = mmu.interruptEnableRegister & mmu.readByte(Mmu::IF);
     if (pending == 0) return;
-    
+
     cpu.halted = false;
     if (!cpu.IME) {
         // printf("interrupt pending but IME=0, IE=%02X IF=%02X\n", memory.interruptEnableRegister, memory.getIoRegister(Mmu::IF));
@@ -214,7 +214,8 @@ void Gameboy::handleInterrupts() {
     cpu.IME = false;
 
     for (int i = 0; i < 5; i++) {
-        if (pending & (1 << i)) {
+        // if (pending & (1 << i)) {
+        if (getBit(pending, i)) {
             // printf("handling interrupt %d, PC=0x%04X IME=%d\n", i, PC, IME);
             mmu.writeByte(Mmu::IF, mmu.readByte(Mmu::IF) & ~(1 << i)); // reset the interrupt request bit for this interrupt
             cpu.pushRegToStack(cpu.PC, mmu);
@@ -263,14 +264,14 @@ void Gameboy::testWithJson(std::string path) {
             // set initial values
             cpu.PC = opcodeTestData[i]["initial"]["pc"].get<Word>();
             cpu.SP = opcodeTestData[i]["initial"]["sp"].get<Word>();
-            cpu.A = opcodeTestData[i]["initial"]["a"].get<Byte>();
-            cpu.B = opcodeTestData[i]["initial"]["b"].get<Byte>();
-            cpu.C = opcodeTestData[i]["initial"]["c"].get<Byte>();
-            cpu.D = opcodeTestData[i]["initial"]["d"].get<Byte>();
-            cpu.E = opcodeTestData[i]["initial"]["e"].get<Byte>();
-            cpu.F = opcodeTestData[i]["initial"]["f"].get<Byte>();
-            cpu.H = opcodeTestData[i]["initial"]["h"].get<Byte>();
-            cpu.L = opcodeTestData[i]["initial"]["l"].get<Byte>();
+            cpu.A  = opcodeTestData[i]["initial"]["a"].get<Byte>();
+            cpu.B  = opcodeTestData[i]["initial"]["b"].get<Byte>();
+            cpu.C  = opcodeTestData[i]["initial"]["c"].get<Byte>();
+            cpu.D  = opcodeTestData[i]["initial"]["d"].get<Byte>();
+            cpu.E  = opcodeTestData[i]["initial"]["e"].get<Byte>();
+            cpu.F  = opcodeTestData[i]["initial"]["f"].get<Byte>();
+            cpu.H  = opcodeTestData[i]["initial"]["h"].get<Byte>();
+            cpu.L  = opcodeTestData[i]["initial"]["l"].get<Byte>();
             cpu.IME = opcodeTestData[i]["initial"]["ime"].get<int>() != 0; // if false, return false
             mmu.writeByte(mmu.interruptEnableRegister, opcodeTestData[i]["initial"]["ie"].get<Byte>());
             // load in the opcode to memory, along with necessary values
@@ -288,14 +289,14 @@ void Gameboy::testWithJson(std::string path) {
             if (
                 cpu.PC != opcodeTestData[i]["final"]["pc"] ||
                 cpu.SP != opcodeTestData[i]["final"]["sp"] ||
-                cpu.A != opcodeTestData[i]["final"]["a"] ||
-                cpu.B != opcodeTestData[i]["final"]["b"] ||
-                cpu.C != opcodeTestData[i]["final"]["c"] ||
-                cpu.D != opcodeTestData[i]["final"]["d"] ||
-                cpu.E != opcodeTestData[i]["final"]["e"] ||
-                cpu.F != opcodeTestData[i]["final"]["f"] ||
-                cpu.H != opcodeTestData[i]["final"]["h"] ||
-                cpu.L != opcodeTestData[i]["final"]["l"] ||
+                cpu.A  != opcodeTestData[i]["final"]["a"]  ||
+                cpu.B  != opcodeTestData[i]["final"]["b"]  ||
+                cpu.C  != opcodeTestData[i]["final"]["c"]  ||
+                cpu.D  != opcodeTestData[i]["final"]["d"]  ||
+                cpu.E  != opcodeTestData[i]["final"]["e"]  ||
+                cpu.F  != opcodeTestData[i]["final"]["f"]  ||
+                cpu.H  != opcodeTestData[i]["final"]["h"]  ||
+                cpu.L  != opcodeTestData[i]["final"]["l"]  ||
                 cpu.IME != (opcodeTestData[i]["final"]["ime"].get<int>() != 0)
                 // || mmu.readByte(opcodeTestData[i]["final"]["ram"][0][0]) != opcodeTestData[i]["final"]["ram"][0][1]
             ) {

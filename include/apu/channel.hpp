@@ -9,7 +9,7 @@ class Channel {
 
         const int GAMEBOY_FREQUENCY = 1'048'576;
         const Word PERIOD_BOUNDS = 2048;
-        float amplitude = 0.f;
+        int amplitude = 0;
 
         virtual void tick(Mmu &memory) = 0;
         virtual void reset() = 0;
@@ -17,6 +17,7 @@ class Channel {
         virtual void setEnabled(bool enabled, Mmu &memory) = 0;
         virtual void trigger(Mmu &memory) = 0;
 
+        Channel();
         virtual ~Channel() = default;
 
         Byte NRx1;
@@ -109,6 +110,7 @@ class Channel2 : public Channel {
         void trigger(Mmu &memory);
         void setDacEnabled();
         void setPeriod();
+        void debug(Mmu &memory);
 };
 
 #endif

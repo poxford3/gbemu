@@ -6,6 +6,9 @@ Emulator::Emulator() {
     gbTexture = nullptr;
 
     initGraphics();
+    if (SDL_Init(SDL_INIT_AUDIO) != 0) 
+        SDL_Log("%s\n", SDL_GetError());
+    audio.init();
 }
 
 
@@ -158,6 +161,9 @@ void Emulator::run() {
             SDL_Rect gameboySection = {0, static_cast<int>(menuSize.y), static_cast<int>(gameboyWidth), static_cast<int>(gameboyHeight)};
             SDL_UpdateTexture(gbTexture, NULL, gameboy->ppu.frameBuffer.data(), gameboy->ppu.GAMEBOY_WIDTH * 3);
             SDL_RenderCopy(renderer, gbTexture, NULL, &gameboySection);
+
+            // audio
+            // audio.update(gameboy->apu.mixer());
         }
 
         // Draw ImGui
@@ -346,6 +352,7 @@ void Emulator::saveGame() {
         fileHandler.createSaveFile(*gameboy);
     }
 }
+
 
 void Emulator::loadSave() {
     if (gameboy.has_value()) {

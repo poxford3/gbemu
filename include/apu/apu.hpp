@@ -9,10 +9,12 @@
 
 class Apu {
     public:
-        Apu(): frameSeqCounter{0} {}
+        Apu(): frameSeqCounter{0}, audioQueue{{}} {}
         ~Apu();
         void reset();
         void updateSound(Mmu &memory, uint &cycles);
+
+        std::queue<int> audioQueue;
 
         enum APUCounters {
             FS                  = 0, // 512 Hz
@@ -45,7 +47,7 @@ class Apu {
         void tickLength(Mmu &memory);
         void tickSweep(Mmu &memory);
         void tickEnvelopeVolume(Mmu &memory);
-        float mixer();
+        void mixer();
         
 
 
