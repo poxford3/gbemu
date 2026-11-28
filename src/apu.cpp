@@ -1,4 +1,5 @@
 #include "apu/apu.hpp"
+#include "mmu.hpp"
 
 Apu::~Apu() {}
 
@@ -6,6 +7,16 @@ Apu::~Apu() {}
 void Apu::reset() {
     audioCycles = 0;
     channel2.reset();
+}
+
+
+void Apu::writeByte(Mmu &memory, Word address, Byte value) {
+    // if (address >= Mmu::NR10 && address <= Mmu::NR14) {
+    //     channel1.writeByte(address, value);
+    // }
+    if (address >= Mmu::NR21 && address <= Mmu::NR24) {
+        channel2.writeByte(memory, address, value);
+    }
 }
 
 
@@ -61,23 +72,27 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
         if (audioCycles % 2048 == 0) {
             tickTrameSequencer(memory); // every 8192 T-cycles (2048 M-cycles) the FS is ticked
         }
-        // if (channel1On) channel1.tick(currentVolume);
         channel2.tick(memory);
-        // if (channel3On) channel3.tick(currentVolume);
-        // if (channel4On) channel4.tick(currentVolume);
         mixer();
     }
 }
 
+// this needs to be something that updates an internal list of values to a vector of amplitudes
+void Apu::mixer() {
+    // if (channel2.amplitude > 0)
+    //     std::cout << "ch2 amp: " << channel2.amplitude << std::endl;
 
-void Apu::mixer() { // this needs to be something that updates an internal list of values to a vector of amplitudes
-    if (channel2.amplitude > 0) {
-        std::cout << "ch2 amp: " << channel2.amplitude << std::endl;
-    }
-    // int combo = (channel1.amplitude +
+    // float combo = (channel1.amplitude +
     //         channel2.amplitude +
     //         channel3.amplitude +
     //         channel4.amplitude) / 4;
-    int combo = channel2.amplitude;
-    audioQueue.push(combo);
+    float combo = toFloat(channel2.amplitude);
+    audioQueue.push_back(combo);
+}
+
+
+std::vector<float> Apu::takeSamples() {
+    std::vector<float> out;
+    out.swap(audioQueue);
+    return out;
 }

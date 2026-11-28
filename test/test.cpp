@@ -1,3 +1,13 @@
+/*
+    !!!!!!!!!!!!!!!!
+    THIS FILE DEPRECATED AS OF 28 NOV 2026
+    was used for testing early on,
+    test roms are a more useful method of testing
+    and should be used in place of this
+    !!!!!!!!!!!!!!!!
+*/
+
+/*
 #define CATCH_CONFIG_MAIN
 
 #include <catch2/catch_test_macros.hpp>
@@ -550,3 +560,5 @@ TEST_CASE("CALL Z, a16 Z=0 Instruction", "[CALL Z, a16]") {
 // }
 
 //
+
+*/

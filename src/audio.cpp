@@ -1,4 +1,5 @@
 #include "apu/audio.hpp"
+#include <iostream>
 
 // AudioPlayer::AudioPlayer() {}
 
@@ -24,7 +25,9 @@ bool AudioPlayer::init(int rate, int targetMs) {
     return true;
 }
 
-
+/*
+    reserved for testing
+*/
 template <class F>
 void AudioPlayer::update(F&& nextSample) {
     const int chunkFrames = have.freq / 100; // 10ms / chunk
@@ -37,6 +40,21 @@ void AudioPlayer::update(F&& nextSample) {
             buf[i * 2 + 1]  = v;
         }
         // printf("SDL_GetQueuedAudioSize: %i\n", SDL_GetQueuedAudioSize(dev));
+        SDL_QueueAudio(dev, buf.data(), buf.size() * sizeof(sWord));
+    }
+}
+
+
+void AudioPlayer::queue(const std::vector<float>& mono) {
+    buf.resize(mono.size() * 2);
+    // if (mono.size() > 0) std::cout << mono.size() << std::endl;
+    for (size_t i = 0; i < mono.size(); i++) {
+        // std::cout << mono[i] << ", ";
+        sWord v = static_cast<sWord>(std::clamp(mono[i], -1.f, 1.f) * 32767.f);
+        buf[i*2] = buf[i*2 + 1] = v;
+    }
+    // std::cout << "\n";
+    if (SDL_GetQueuedAudioSize(dev) < targetBytes * 2) {
         SDL_QueueAudio(dev, buf.data(), buf.size() * sizeof(sWord));
     }
 }

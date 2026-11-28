@@ -1,4 +1,7 @@
-#include "mmu.hpp"
+// #include "mmu.hpp"
+#include "utils/types.hpp"
+
+class Mmu;
 
 #ifndef CHANNEL_HPP
 #define CHANNEL_HPP
@@ -16,6 +19,7 @@ class Channel {
         virtual void tickLength(Mmu &memory) = 0;
         virtual void setEnabled(bool enabled, Mmu &memory) = 0;
         virtual void trigger(Mmu &memory) = 0;
+        virtual void writeByte(Mmu &memory, Word address, Byte value) = 0;
 
         Channel();
         virtual ~Channel() = default;
@@ -94,6 +98,9 @@ class Channel2 : public Channel {
         void tickLength(Mmu &memory);
         void tickEnvelopeVolume(Mmu &memory);
         void setEnabled(bool enabled, Mmu &memory);
+        void writeByte(Mmu &memory, Word address, Byte value);
+
+        void debug(Mmu &memory);
 
     private:
         bool isEnvelopeIncreasing;
@@ -101,7 +108,7 @@ class Channel2 : public Channel {
         int envelopeCurrentVolume;
         bool envelopeUpdating;
         // envelope sweep pace
-        // Byte stepPeriodPace; // amount that the envelope changes per cycle (?)
+        Byte stepPeriodPace; // amount that the envelope changes per cycle (?)
         Byte initialVolume;
         Word period;
         int periodTimer;
@@ -110,7 +117,6 @@ class Channel2 : public Channel {
         void trigger(Mmu &memory);
         void setDacEnabled();
         void setPeriod();
-        void debug(Mmu &memory);
 };
 
 #endif

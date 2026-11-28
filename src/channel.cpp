@@ -1,5 +1,6 @@
 #include "apu/apu.hpp"
 #include "apu/channel.hpp"
+#include "mmu.hpp"
 #include "utils/types.hpp"
 #include "utils/bit.hpp"
 #include "thread"
@@ -68,6 +69,49 @@ void Channel2::reset() {
 }
 
 
+void Channel2::writeByte(Mmu &memory, Word address, Byte value) {
+    Byte _NR52 = memory.getIoRegister(Mmu::NR52); // Audio Master Control
+    bool masterAudioEnable = getBit(_NR52, 7); // 7th bit is master audio enable
+    bool channelOn = getBit(_NR52, Apu::Ch2On);
+
+    switch (address) {
+        case (Mmu::NR21): {
+            if (masterAudioEnable) NRx1 = value;
+            lengthTimer = 64 - (value & 0x3F); // bottom 6 bits
+            selectedDutyCycle = (value >> 6) & 0x3; // top 2 bits
+            break;
+        } 
+        case (Mmu::NR22): {
+            bool oldIsEnvelopeIncreasing = getBit(NRx1, 3);
+            Byte oldStepPeriodPace = NRx1 & 0x7;
+
+            bool isEnvelopeIncreasing = getBit(value, 3);
+            stepPeriodPace = value & 0x7; // bottom 3 bits
+
+            if (channelOn) {
+                // https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware#:~:text=through%20most%20songs.-,%22Zombie%22%20mode,-%3A%20the%20volume%20can
+                if (oldStepPeriodPace == 0 && envelopeUpdating) { // add in was channel updating from zombie mode docs
+                    envelopeCurrentVolume++;
+                } else {
+                    envelopeCurrentVolume += 2;
+                }
+                if (oldIsEnvelopeIncreasing != isEnvelopeIncreasing)
+                    envelopeCurrentVolume = 16 - envelopeCurrentVolume;
+                envelopeCurrentVolume &= 0xF;
+            }
+
+            NRx2 = value;
+            break;
+        }
+        case (Mmu::NR23): NRx3 = value; break;
+        case (Mmu::NR24): {
+            if (getBit(value, 7)) trigger(memory);
+
+        }
+    }
+}
+
+
 void Channel2::tick(Mmu &memory) {
 
     channelEnabled = getBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch2On);
@@ -77,7 +121,7 @@ void Channel2::tick(Mmu &memory) {
     NRx3 = memory.getIoRegister(Mmu::NR23);
     NRx4 = memory.getIoRegister(Mmu::NR24);
 
-    lengthTimer = 64 - (NRx1 & 0x3F); // bottom 6 bits (256 - x in the case of channel 3, all others are 64 - x)
+    // lengthTimer = 64 - (NRx1 & 0x3F); // bottom 6 bits (256 - x in the case of channel 3, all others are 64 - x)
     if (!DACenabled || lengthTimer == 0) {
         // channel disabled until next trigger event in the case of an empty length timer
         setEnabled(false, memory);
@@ -86,11 +130,9 @@ void Channel2::tick(Mmu &memory) {
     // initialize values from registers
     initialVolume = (NRx2 >> 4) & 0xF; // bits 7-4
     isEnvelopeIncreasing = getBit(NRx2, 3);
-    selectedDutyCycle = (NRx1 >> 6) & 0x3; // top 2 bits
+    
 
     setPeriod();
-
-    if (getBit(NRx4, 7)) trigger(memory);
 
 
     if (channelEnabled) {
@@ -100,8 +142,14 @@ void Channel2::tick(Mmu &memory) {
             // dutyBit = (dutyBit + 1) % 8;
             ++dutyBit %= 8; // add 1 then mod 8
         }
-        amplitude = getBit(dutyTable[selectedDutyCycle], dutyBit);
-        amplitude *= memory.ch2EnvelopeCurrentVolume;
+
+        // to avoid clipping, set amp to 0 if period too high
+        if (period >= 2046) {
+            amplitude = 0;
+        } else {
+            amplitude = getBit(dutyTable[selectedDutyCycle], dutyBit);
+            amplitude *= envelopeCurrentVolume;
+        }
     } else if (DACenabled) {
         amplitude = 0xF;
     } else {
@@ -121,16 +169,16 @@ void Channel2::trigger(Mmu &memory) {
     // printf("ch2 trigger\n");
     if (DACenabled) setEnabled(true, memory);
 
-    if (memory.ch2LengthTimer == 0) {
-        memory.ch2LengthTimer = 64;
+    if (lengthTimer == 0) {
+        lengthTimer = 64;
     }
 
     // each M cycle (cycle provided to components from CPU): period timer decremented by 4
     periodTimer = (PERIOD_BOUNDS - period) * 4;
-    envelopePeriodTimer = memory.ch2stepPeriodPace;
-    memory.ch2EnvelopeCurrentVolume = initialVolume;
+    envelopePeriodTimer = stepPeriodPace;
+    envelopeCurrentVolume = initialVolume;
     dutyBit = 0;
-    memory.ch2EnvelopeUpdating = false;
+    envelopeUpdating = false;
 }
 
 
@@ -150,7 +198,7 @@ void Channel2::tickEnvelopeVolume(Mmu &memory) {
                 (envelopeCurrentVolume > 0x0) && !isEnvelopeIncreasing) {
                     envelopeCurrentVolume += (isEnvelopeIncreasing ? 1 : -1);
             } else {
-                memory.ch2EnvelopeUpdating = false;
+                envelopeUpdating = false;
             }
         }
     }
@@ -158,9 +206,9 @@ void Channel2::tickEnvelopeVolume(Mmu &memory) {
 
 
 void Channel2::tickLength(Mmu &memory) {
-    if (memory.ch2LengthTimer <= 0) return;
-    memory.ch2LengthTimer--;
-    if (memory.ch2LengthTimer <= 0) setEnabled(false, memory);
+    if (lengthTimer <= 0) return;
+    lengthTimer--;
+    if (lengthTimer <= 0) setEnabled(false, memory);
 }
 
 
@@ -195,7 +243,7 @@ void Channel2::debug(Mmu &memory) {
     printf("Channel2 - Period: %d\n", period);
     // printf("Channel2 - envelopePeriodTimer: %d\n", envelopePeriodTimer);
     // printf("Channel2 - Envelope Current Volume: %d\n", memory.ch2EnvelopeCurrentVolume);
-    printf("\n\n");
+    printf("\n");
 }
 
 #pragma endregion

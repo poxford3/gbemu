@@ -1,8 +1,8 @@
 #include <iostream>
-#include "mmu.hpp"
+// #include "mmu.hpp"
 #include "channel.hpp"
-#include "utils/types.hpp"
-#include "utils/bit.hpp"
+// #include "utils/types.hpp"
+// #include "utils/bit.hpp"
 
 #ifndef APU_HPP
 #define APU_HPP
@@ -13,8 +13,10 @@ class Apu {
         ~Apu();
         void reset();
         void updateSound(Mmu &memory, uint &cycles);
+        void writeByte(Mmu &memory, Word address, Byte value);
 
-        std::queue<int> audioQueue;
+        std::vector<float> audioQueue;
+        std::vector<float> takeSamples();
 
         enum APUCounters {
             FS                  = 0, // 512 Hz
@@ -30,7 +32,6 @@ class Apu {
             Ch4On = 3,
             AudioOn = 7
         };
-
     private:
         Word audioCycles; // tracks cycles hit by the APU (not every cycle comes in and is ran)
 
@@ -47,9 +48,8 @@ class Apu {
         void tickLength(Mmu &memory);
         void tickSweep(Mmu &memory);
         void tickEnvelopeVolume(Mmu &memory);
+        float toFloat(int v) { return (v / 7.5f) - 1.0f; } // 7.5 = 15/2 with 15 being max amplitude of channel
         void mixer();
-        
-
 
 };
 

@@ -17,9 +17,9 @@ Gameboy::Gameboy(const std::vector<Byte>& program) {
 
 void Gameboy::start() {
     cpu.reset();
-    mmu.reset();
     ppu.reset();
     apu.reset();
+    mmu.reset();
 };
 
 void Gameboy::reset() {

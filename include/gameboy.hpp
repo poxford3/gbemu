@@ -22,9 +22,9 @@ class Gameboy {
         void runFrame();
         void handleInput(SDL_Event &event);
         Cpu cpu;
-        Mmu mmu;
         Ppu ppu;
         Apu apu;
+        Mmu mmu{apu};
 
         
         enum JoypadInput {

@@ -6,9 +6,10 @@ Emulator::Emulator() {
     gbTexture = nullptr;
 
     initGraphics();
-    if (SDL_Init(SDL_INIT_AUDIO) != 0) 
+    if (SDL_Init(SDL_INIT_AUDIO) != 0) {
         SDL_Log("%s\n", SDL_GetError());
-    audio.init();
+        audio.init();
+    }
 }
 
 
@@ -101,11 +102,13 @@ void Emulator::createGameboyTextures() {
     SDL_SetWindowSize(window, gameboy->ppu.EMULATOR_SCREEN_WIDTH(), gameboy->ppu.EMULATOR_SCREEN_HEIGHT());
 }
 
-
+Uint64 freq = SDL_GetPerformanceFrequency(); 
 void Emulator::run() {
     while (running) {
 
         uint frameStart = SDL_GetTicks();
+        Uint64 start = SDL_GetPerformanceCounter();
+
 
         // imgui menu section
         ImGui_ImplSDLRenderer2_NewFrame();
@@ -135,7 +138,7 @@ void Emulator::run() {
             }
 
             // set window title from the rom data
-            SDL_SetWindowTitle(window, gameboy->mmu.title.c_str());
+            // SDL_SetWindowTitle(window, gameboy->mmu.title.c_str());
 
             uint gameboyWidth = gameboy->ppu.EMULATOR_SCREEN_WIDTH();
             uint gameboyHeight = gameboy->ppu.EMULATOR_SCREEN_HEIGHT();
@@ -163,13 +166,26 @@ void Emulator::run() {
             SDL_RenderCopy(renderer, gbTexture, NULL, &gameboySection);
 
             // audio
-            // audio.update(gameboy->apu.mixer());
+            audio.queue(gameboy->apu.takeSamples());
         }
 
         // Draw ImGui
         ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData(), renderer);
 
         SDL_RenderPresent(renderer);
+
+        Uint64 end = SDL_GetPerformanceCounter();
+        float elapsed = (end - start) / (float)freq;
+
+        if (elapsed > 0.0f) {
+            float fps = 1.0f / elapsed;
+            char lilbuf[50];
+            // printf("%2.2f\n", fps);
+            // SDL_SetWindowTitle(window, fps + " " + gameboy->mmu.title.c_str());
+            if (gameboy.has_value()) 
+                SDL_SetWindowTitle(window, gcvt(fps, 10, lilbuf));
+        }
+
         uint frameTime = SDL_GetTicks() - frameStart;
         if (frameTime < FRAME_DELAY) {
             SDL_Delay(FRAME_DELAY - frameTime);

@@ -2,18 +2,6 @@
 #include "mmu.hpp"
 #include "gameboy.hpp"
 
-Mmu::Mmu() {
-    std::fill(std::begin(romBank0), std::end(romBank0), 0);
-    std::fill(std::begin(romBankN), std::end(romBankN), 0);
-    std::fill(std::begin(VRam), std::end(VRam), 0);
-    std::fill(std::begin(workRamBank0), std::end(workRamBank0), 0);
-    std::fill(std::begin(workRamBankN), std::end(workRamBankN), 0);
-    std::fill(std::begin(oam), std::end(oam), 0);
-    std::fill(std::begin(HRam), std::end(HRam), 0);
-    ioRegisters[interruptEnableRegister - 0xFF00] = 0; // <- todo, is this necessary?
-    std::fill(std::begin(ioRegisters), std::end(ioRegisters), 0);
-}
-
 
 void Mmu::loadRom(const std::vector<Byte>& program) {
     uint numBytes = program.size();
@@ -48,6 +36,7 @@ void Mmu::reset() {
     std::fill(std::begin(workRamBankN), std::end(workRamBankN), 0);
     std::fill(std::begin(oam), std::end(oam), 0);
     std::fill(std::begin(HRam), std::end(HRam), 0);
+    std::fill(std::begin(ioRegisters), std::end(ioRegisters), 0);
     currentRomBank = 1;
     interruptEnableRegister = 0x00;
     ioRegisters[P1 - 0xFF00] = 0xCF;
@@ -307,61 +296,7 @@ void Mmu::handleRomWrite(Word address, Byte value) {
 
 
 void Mmu::handleApuWrite(Word address, Byte value) {
-    Byte _NR52 = getIoRegister(NR52); // Audio Master Control
-    bool masterAudioEnable = getBit(_NR52, 7); // 7th bit is master audio enable
-    bool channel1On = getBit(_NR52, 0);
-    bool channel2On = getBit(_NR52, 1);
-    bool channel3On = getBit(_NR52, 2);
-    bool channel4On = getBit(_NR52, 3);
-
-    switch (address) {
-        case NR21: {
-            if (masterAudioEnable) ioRegisters[NR21] = value;
-            ch2LengthTimer = 64 - (value & 0x3F); // bottom 6 bits
-            break;
-        }
-        case NR22: {
-            bool oldIsEnvelopeIncreasing = getBit(ioRegisters[NR21], 3);
-            Byte oldStepPeriodPace = ioRegisters[NR21] & 0x7;
-
-            bool isEnvelopeIncreasing = getBit(value, 3);
-            ch2stepPeriodPace = value & 0x7; // bottom 3 bits
-
-            if (channel2On) {
-                // https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware#:~:text=through%20most%20songs.-,%22Zombie%22%20mode,-%3A%20the%20volume%20can
-                if (oldStepPeriodPace == 0 && ch2EnvelopeUpdating) { // add in was channel updating from zombie mode docs
-                    ch2EnvelopeCurrentVolume++;
-                } else {
-                    ch2EnvelopeCurrentVolume += 2;
-                }
-                if (oldIsEnvelopeIncreasing != isEnvelopeIncreasing)
-                    ch2EnvelopeCurrentVolume = 16 - ch2EnvelopeCurrentVolume;
-                ch2EnvelopeCurrentVolume &= 0xF;
-            }
-
-            break;
-        }
-        case NR23:
-        case NR24: // NR23/NR24 just sets the value, the rest is handled by the channel
-
-        case NR10:
-        case NR11:
-        case NR12:
-        case NR13:
-        case NR14:
-        case NR31:
-        case NR32:
-        case NR33:
-        case NR34:
-        case NR41:
-        case NR42:
-        case NR43:
-        case NR44:
-        case NR50:
-        case NR51:
-        case NR52:
-        default: setIoRegister(address, value); break;
-    }
+    apu.writeByte(*this, address, value);
 }
 
 
@@ -421,7 +356,7 @@ void Mmu::writeByte(Word address, Byte value) {
     } else if (address >= 0xFF00 && address <= 0xFF7F) {
         if (address == DIV || address == LY) {
             setIoRegister(address, 0); // writes to DIV (0xFF04) and LY (0xFF44) always result in 0
-        } else if (address >= NR10 && address <= NR52) {
+        } else if (address >= NR10 && address <= NR44) {
             handleApuWrite(address, value);
         } else {
             setIoRegister(address, value);

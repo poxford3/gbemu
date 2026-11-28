@@ -1,7 +1,10 @@
 #include <string>
 #include <algorithm>
+#include "apu/apu.hpp"
 #include "utils/types.hpp"
 #include "utils/bit.hpp"
+
+class Apu; // forward declaration
 
 #ifndef MMU_HPP
 #define MMU_HPP
@@ -16,7 +19,7 @@ struct CartridgeType {
 
 class Mmu {
     public:
-        Mmu();
+        Mmu(Apu &_apu): apu{_apu} { reset(); };
 
         std::string title;
         std::array<Byte, 0x4000> romBank0 = {0}; // first 16KB of cart, start 0x0000
@@ -86,8 +89,8 @@ class Mmu {
         static const Word OCPS = 0xFF6A;    // Obj color palette spec/index
         static const Word OCPD = 0xFF6B;    // Obj color palette data
         static const Word SVBK = 0xFF70;    // WRAM bank
-        
-        
+
+
         std::vector<Byte> entireRom;
         CartridgeType cartridge;
         uint RAMSize = 0; // 0x149 in ROM header
@@ -106,17 +109,11 @@ class Mmu {
         Byte dpad = 0xFF;
         Byte handleJoypadRead();
 
-        // APU section
-        Byte ch1LengthTimer;
-        Byte ch2LengthTimer;
-        Byte ch3LengthTimer;
-        Byte ch4LengthTimer;
-
-        Byte ch2stepPeriodPace;
-        Byte ch2EnvelopeCurrentVolume;
-        bool ch2EnvelopeUpdating;
         
     private:
+
+        Apu &apu;
+
         // https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type
         void handleRomWrite(Word address, Byte value);
         void handleApuWrite(Word address, Byte value);
@@ -149,6 +146,7 @@ class Mmu {
         };
         Byte selectedClockReg;
         Byte clockregs[5]; // 5 registers for the clock, see enum above
+
 
 };
 

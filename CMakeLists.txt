@@ -21,14 +21,17 @@ find_package(SDL2 REQUIRED)
 find_path(NFD_INCLUDE_DIR nfd.h PATHS /opt/homebrew/include)
 find_library(NFD_LIBRARY nfd PATHS /opt/homebrew/lib)
 
+# used to use testing, but has been deprecated TODO remove this section
 # Find Catch2 (for testing)
-find_package(Catch2 3 REQUIRED)
-# These tests can use the Catch2-provided main
-add_executable(tests 
-    test/test.cpp
-    src/cpu.cpp
-    src/mmu.cpp)
-target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
+# find_package(Catch2 3 REQUIRED)
+# # These tests can use the Catch2-provided main
+# add_executable(tests 
+#     test/test.cpp
+#     src/cpu.cpp
+#     src/apu.cpp
+#     src/channel.cpp
+#     src/mmu.cpp)
+# target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
 
 # nlohmann json package
 find_package(nlohmann_json REQUIRED)
