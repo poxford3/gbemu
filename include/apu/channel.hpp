@@ -21,7 +21,7 @@ class Channel {
         virtual void trigger(Mmu &memory) = 0;
         virtual void writeByte(Mmu &memory, Word address, Byte value) = 0;
 
-        Channel();
+        Channel() : dutyBit{0} {}; // set dutyBit to 0 on instantiation
         virtual ~Channel() = default;
 
         Byte NRx1;
@@ -103,6 +103,7 @@ class Channel2 : public Channel {
         void debug(Mmu &memory);
 
     private:
+        bool lengthEnable;
         bool isEnvelopeIncreasing;
         Word envelopePeriodTimer;
         int envelopeCurrentVolume;

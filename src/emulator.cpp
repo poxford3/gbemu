@@ -6,8 +6,10 @@ Emulator::Emulator() {
     gbTexture = nullptr;
 
     initGraphics();
-    if (SDL_Init(SDL_INIT_AUDIO) != 0) {
+    if (SDL_Init(SDL_INIT_AUDIO) < 0) {
+        printf("sdl error %s\n", SDL_GetError());
         SDL_Log("%s\n", SDL_GetError());
+    } else {
         audio.init();
     }
 }
@@ -174,18 +176,20 @@ void Emulator::run() {
 
         SDL_RenderPresent(renderer);
 
+        // check how quickly a frame ran, set title to FPS
         Uint64 end = SDL_GetPerformanceCounter();
         float elapsed = (end - start) / (float)freq;
 
         if (elapsed > 0.0f) {
             float fps = 1.0f / elapsed;
-            char lilbuf[50];
-            // printf("%2.2f\n", fps);
-            // SDL_SetWindowTitle(window, fps + " " + gameboy->mmu.title.c_str());
-            if (gameboy.has_value()) 
-                SDL_SetWindowTitle(window, gcvt(fps, 10, lilbuf));
+
+            if (gameboy.has_value()) {
+                std::string title = gameboy->mmu.title + " " + std::to_string(fps);
+                SDL_SetWindowTitle(window, title.c_str());
+            }
         }
 
+        // check if frame ran too fast
         uint frameTime = SDL_GetTicks() - frameStart;
         if (frameTime < FRAME_DELAY) {
             SDL_Delay(FRAME_DELAY - frameTime);

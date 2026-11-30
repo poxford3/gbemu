@@ -43,15 +43,18 @@ void Apu::tickSweep(Mmu &memory) {
 
 void Apu::tickTrameSequencer(Mmu &memory) {
     Byte div = memory.getIoRegister(Mmu::DIV);
-    bool div_counter = isCgb2xSpeed ? getBit(div, 6) : getBit(div, 5);
+    bool divCounter = isCgb2xSpeed ? getBit(div, 6) : getBit(div, 5);
 
-    if (div_counter) {
+    if (prevDivCounter && !divCounter) { // falling edge 1->0
         if (frameSeqCounter % 2 == 0) tickLength(memory);
-        if (frameSeqCounter % 4 == 0) tickSweep(memory);
-        if (frameSeqCounter % 8 == 0) tickEnvelopeVolume(memory);
+        // if (frameSeqCounter % 4 == 0) tickSweep(memory);
+        if (frameSeqCounter % 4 == 2) tickSweep(memory);
+        if (frameSeqCounter == 7)     tickEnvelopeVolume(memory);
+        // if (frameSeqCounter % 8 == 0) tickEnvelopeVolume(memory);
         frameSeqCounter++;
         frameSeqCounter &= 0x7;
     }
+    prevDivCounter = divCounter;
 }
 
 
@@ -68,12 +71,22 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
     bool channel4On = getBit(NR52, Ch4On);
 
     if (audioOn) {
-        audioCycles += cycles;
-        if (audioCycles % 2048 == 0) {
-            tickTrameSequencer(memory); // every 8192 T-cycles (2048 M-cycles) the FS is ticked
+        // audioCycles += cycles;
+        // if (audioCycles % 2048 == 0) {
+        //     tickTrameSequencer(memory); // every 8192 T-cycles (2048 M-cycles) the FS is ticked
+        // }
+        // channel2.tick(memory);
+        // mixer();
+        for (uint i = 0; i < cycles; i++) {
+            tickTrameSequencer(memory);
+            channel2.tick(memory);          // one M-cycle per call
+
+            sampleTimer += 1.0;
+            if (sampleTimer >= CYCLES_PER_SAMPLE) {
+                sampleTimer -= CYCLES_PER_SAMPLE;
+                mixer();
         }
-        channel2.tick(memory);
-        mixer();
+    }
     }
 }
 

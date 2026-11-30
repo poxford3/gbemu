@@ -41,6 +41,11 @@ class Apu {
         // Channel3 channel3;
         // Channel4 channel4;
         bool isCgb2xSpeed = false;
+        bool prevDivCounter;
+        static constexpr double M_CYCLE_HZ = 1048576.0;  // 4194304 / 4
+        static constexpr double SAMPLE_RATE = 44100.0;
+        static constexpr double CYCLES_PER_SAMPLE = M_CYCLE_HZ / SAMPLE_RATE; // ~23.78
+        double sampleTimer = 0.0;   // member of Apu
 
         Byte frameSeqCounter;
 

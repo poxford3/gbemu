@@ -21,6 +21,7 @@ bool AudioPlayer::init(int rate, int targetMs) {
     }
 
     targetBytes = have.freq * targetMs / 1000 * have.channels * sizeof(sWord);
+    std::cout << "target bytes " << targetBytes << "\n" << std::endl;
     SDL_PauseAudioDevice(dev, 0);
     return true;
 }
@@ -49,11 +50,12 @@ void AudioPlayer::queue(const std::vector<float>& mono) {
     buf.resize(mono.size() * 2);
     // if (mono.size() > 0) std::cout << mono.size() << std::endl;
     for (size_t i = 0; i < mono.size(); i++) {
-        // std::cout << mono[i] << ", ";
+        // if (i <= 10) std::cout << mono[i] << ", ";
         sWord v = static_cast<sWord>(std::clamp(mono[i], -1.f, 1.f) * 32767.f);
         buf[i*2] = buf[i*2 + 1] = v;
     }
     // std::cout << "\n";
+    printf("buf size %zu\n", buf.size());
     if (SDL_GetQueuedAudioSize(dev) < targetBytes * 2) {
         SDL_QueueAudio(dev, buf.data(), buf.size() * sizeof(sWord));
     }
