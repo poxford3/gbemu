@@ -46,16 +46,17 @@ void AudioPlayer::update(F&& nextSample) {
 }
 
 
-void AudioPlayer::queue(const std::vector<float>& mono) {
+void AudioPlayer::queue(const std::vector<float>& mono, int volume) {
     buf.resize(mono.size() * 2);
     // if (mono.size() > 0) std::cout << mono.size() << std::endl;
     for (size_t i = 0; i < mono.size(); i++) {
         // if (i <= 10) std::cout << mono[i] << ", ";
-        sWord v = static_cast<sWord>(std::clamp(mono[i], -1.f, 1.f) * 32767.f);
+        // float gain = .005 * volume;
+        sWord v = static_cast<sWord>(std::clamp(mono[i], -1.f, 1.f) * 32767.f );
         buf[i*2] = buf[i*2 + 1] = v;
     }
     // std::cout << "\n";
-    printf("buf size %zu\n", buf.size());
+    // printf("buf size %zu\n", buf.size());
     if (SDL_GetQueuedAudioSize(dev) < targetBytes * 2) {
         SDL_QueueAudio(dev, buf.data(), buf.size() * sizeof(sWord));
     }

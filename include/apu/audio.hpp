@@ -16,7 +16,7 @@ class AudioPlayer {
         // F must return a float between -1:1
         template<class F>
         void update(F&& nextSample);
-        void queue(const std::vector<float>& mono);
+        void queue(const std::vector<float>& mono, int volume);
 
 
     private:

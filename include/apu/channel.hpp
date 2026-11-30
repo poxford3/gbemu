@@ -58,28 +58,26 @@ class Channel1 : public Channel {
         void tick(Mmu &memory);
         void reset();
         void tickLength(Mmu &memory);
+        void tickEnvelopeVolume(Mmu &memory);
         void setEnabled(bool enabled, Mmu &memory);
-        void trigger(Mmu &memory);
-        
+        void writeByte(Mmu &memory, Word address, Byte value);
+
+        void debug(Mmu &memory);
 
     private:
+        bool lengthEnable;
         bool isEnvelopeIncreasing;
         Word envelopePeriodTimer;
         int envelopeCurrentVolume;
         bool envelopeUpdating;
         // envelope sweep pace
-        // Byte stepPeriodPace; // amount that the envelope changes per cycle (?)
+        Byte stepPeriodPace; // amount that the envelope changes per cycle (?)
         Byte initialVolume;
         Word period;
         int periodTimer;
 
-        Byte NR10;
-        float sweep();
-        float newSweepFrequency(Byte &sweepShift);
-        int envelopeVolume(int &currentVolume);
-        float setSampleRateAndFrequency();
 
-
+        void trigger(Mmu &memory);
 };
 
 #endif
@@ -116,8 +114,6 @@ class Channel2 : public Channel {
 
 
         void trigger(Mmu &memory);
-        void setDacEnabled();
-        void setPeriod();
 };
 
 #endif

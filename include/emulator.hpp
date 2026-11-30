@@ -26,6 +26,7 @@ class Emulator {
         bool running;
         bool paused;
         bool showDebugMenu;
+        int volume = 50; // used to control overall volume
         bool showTileData;
         bool doShowRamContents;
         int emulatorScreenWidth = 300;

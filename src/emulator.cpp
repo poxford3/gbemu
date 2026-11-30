@@ -168,7 +168,7 @@ void Emulator::run() {
             SDL_RenderCopy(renderer, gbTexture, NULL, &gameboySection);
 
             // audio
-            audio.queue(gameboy->apu.takeSamples());
+            audio.queue(gameboy->apu.takeSamples(), volume);
         }
 
         // Draw ImGui
@@ -253,6 +253,7 @@ void Emulator::handleInput(SDL_Event &event) {
 
 
 void Emulator::renderMenuBar() {
+    static int test = 50;
     ImGui::SetNextWindowSize(ImVec2(100, 200), ImGuiCond_FirstUseEver);
     if (ImGui::BeginMainMenuBar()){
         if (ImGui::BeginMenu("File")){
@@ -273,6 +274,13 @@ void Emulator::renderMenuBar() {
             //         createGameboyTextures();
             //     }
             // }
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Settings")) {
+            // if(ImGui::SliderInt("Volume", &test, 0, 100)) {
+            //     volume = test;
+            // }
+            ImGui::SliderInt("Volume", &volume, 0, 100);
             ImGui::EndMenu();
         }
         if (gameboy.has_value()) {

@@ -36,7 +36,7 @@ class Apu {
         Word audioCycles; // tracks cycles hit by the APU (not every cycle comes in and is ran)
 
         int currentVolume;
-        // Channel1 channel1;
+        Channel1 channel1;
         Channel2 channel2;
         // Channel3 channel3;
         // Channel4 channel4;
