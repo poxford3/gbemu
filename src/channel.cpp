@@ -22,6 +22,12 @@ void Channel1::writeByte(Mmu &memory, Word address, Byte value) {
     bool channelOn = getBit(_NR52, Apu::Ch1On);
 
     switch (address) {
+        case (Mmu::NR10): {
+            sweepPeriod = (value >> 4) & 0x7; // bits 6-4
+            sweepDecreasing = getBit(value, 3); // bit 3
+            sweepShift = value & 0x7; // bits 2-0
+            break;
+        }
         case (Mmu::NR11): {
             if (masterAudioEnable) NRx1 = value;
             lengthTimer = 64 - (value & 0x3F); // bottom 6 bits
@@ -154,6 +160,48 @@ void Channel1::tickLength(Mmu &memory) {
     if (lengthTimer <= 0 || !lengthEnable) return;
     lengthTimer--;
     if (lengthTimer <= 0) setEnabled(false, memory);
+}
+
+
+void Channel1::tickSweep(Mmu &memory) {
+    if (sweepTimer > 0) {
+        sweepTimer -= 1;
+    }
+
+    int frequency;
+    int newFrequency;
+
+    if (sweepTimer == 0) {
+        if (sweepPeriod > 0) {
+            sweepTimer = sweepPeriod;
+        } else {
+            sweepTimer = 8;
+        }
+
+        if (sweepEnabled && sweepPeriod > 0) {
+            newFrequency = calculateFreq();
+
+            if (newFrequency < PERIOD_BOUNDS && sweepShift > 0) {
+                frequency = newFrequency;
+                shadowFrequency = newFrequency;
+
+                calculateFreq();
+            }
+        }
+    }
+}
+
+
+int Channel1::calculateFreq() {
+    int newFrequency = shadowFrequency >> sweepShift;
+
+    if (sweepDecreasing) {
+        newFrequency = shadowFrequency - newFrequency;
+    } else {
+        newFrequency += shadowFrequency;
+    }
+
+    return newFrequency;
 }
 
 
@@ -369,3 +417,24 @@ void Channel2::debug(Mmu &memory) {
 
 #pragma endregion
 
+
+// Channel 3
+#pragma region
+
+// Channel3::Channel3() {}
+
+// void Channel3::tick(Mmu &memory) {}
+// void Channel3::tickLength(Mmu &memory) {}
+
+#pragma endregion
+
+
+// Channel 4
+#pragma region
+
+// Channel4::Channel4() {}
+
+// void Channel4::tick(Mmu &memory) {}
+// void Channel4::tickLength(Mmu &memory) {}
+
+#pragma endregion

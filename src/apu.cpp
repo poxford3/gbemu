@@ -30,15 +30,13 @@ void Apu::tickLength(Mmu &memory) {
 
 
 void Apu::tickEnvelopeVolume(Mmu &memory) {
-    channel1.tickLength(memory);
+    channel1.tickEnvelopeVolume(memory);
     channel2.tickEnvelopeVolume(memory);
-    // channel3.tickLength(memory);
-    // channel4.tickLength(memory);
 }
 
 
 void Apu::tickSweep(Mmu &memory) {
-    // channel1.tickSweep();
+    channel1.tickSweep(memory);
 }
 
 
@@ -48,10 +46,8 @@ void Apu::tickTrameSequencer(Mmu &memory) {
 
     if (prevDivCounter && !divCounter) { // falling edge 1->0
         if (frameSeqCounter % 2 == 0) tickLength(memory);
-        // if (frameSeqCounter % 4 == 0) tickSweep(memory);
         if (frameSeqCounter % 4 == 2) tickSweep(memory);
         if (frameSeqCounter == 7)     tickEnvelopeVolume(memory);
-        // if (frameSeqCounter % 8 == 0) tickEnvelopeVolume(memory);
         frameSeqCounter++;
         frameSeqCounter &= 0x7;
     }
@@ -81,11 +77,12 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
     }
 }
 
-// this needs to be something that updates an internal list of values to a vector of amplitudes
 void Apu::mixer() {
     float combo = (
         toFloat(channel1.amplitude) +
-        toFloat(channel2.amplitude)
+        toFloat(channel2.amplitude) + 0
+        // toFloat(channel3.amplitude) +
+        // toFloat(channel4.amplitude)
     ) / 2.f;
     // float combo = toFloat(channel1.amplitude);
     // float combo = toFloat(channel2.amplitude);

@@ -58,6 +58,7 @@ class Channel1 : public Channel {
         void tick(Mmu &memory);
         void reset();
         void tickLength(Mmu &memory);
+        void tickSweep(Mmu &memory);
         void tickEnvelopeVolume(Mmu &memory);
         void setEnabled(bool enabled, Mmu &memory);
         void writeByte(Mmu &memory, Word address, Byte value);
@@ -76,8 +77,16 @@ class Channel1 : public Channel {
         Word period;
         int periodTimer;
 
+        Byte sweepPeriod;
+        Byte sweepShift;
+        bool sweepDecreasing;
+        int sweepTimer;
+        bool sweepEnabled;
+        int shadowFrequency;
+
 
         void trigger(Mmu &memory);
+        int calculateFreq();
 };
 
 #endif
@@ -130,6 +139,7 @@ class Channel3 : public Channel {
         void tickLength(Mmu &memory);
         void setEnabled(bool enabled, Mmu &memory);
         void trigger(Mmu &memory);
+        void writeByte(Mmu &memory, Word address, Byte value);
     private:
 };
 
@@ -147,6 +157,7 @@ class Channel4 : public Channel {
         void tickLength(Mmu &memory);
         void setEnabled(bool enabled, Mmu &memory);
         void trigger(Mmu &memory);
+        void writeByte(Mmu &memory, Word address, Byte value);
     private:
 };
 
