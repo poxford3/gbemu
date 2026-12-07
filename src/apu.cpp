@@ -18,20 +18,27 @@ void Apu::writeByte(Mmu &memory, Word address, Byte value) {
     if (address >= Mmu::NR21 && address <= Mmu::NR24) {
         channel2.writeByte(memory, address, value);
     }
+    if ((address >= Mmu::NR30 && address <= Mmu::NR34) ||
+        (address >= 0xFF30 && address <= 0xFF3F))
+    {
+        // check if in registers or wave ram
+        // if (address <= 0xFF3F && address >= 0xFF30) printf("wave ram %04x %002x\n", address, value);
+        channel3.writeByte(memory, address, value);
+    }
 }
 
 
 void Apu::tickLength(Mmu &memory) {
     channel1.tickLength(memory);
     channel2.tickLength(memory);
-    // channel3.tickLength(memory);
+    channel3.tickLength(memory);
     // channel4.tickLength(memory);
 }
 
 
-void Apu::tickEnvelopeVolume(Mmu &memory) {
-    channel1.tickEnvelopeVolume(memory);
-    channel2.tickEnvelopeVolume(memory);
+void Apu::tickEnvelopeVolume() {
+    channel1.tickEnvelopeVolume();
+    channel2.tickEnvelopeVolume();
 }
 
 
@@ -47,7 +54,7 @@ void Apu::tickTrameSequencer(Mmu &memory) {
     if (prevDivCounter && !divCounter) { // falling edge 1->0
         if (frameSeqCounter % 2 == 0) tickLength(memory);
         if (frameSeqCounter % 4 == 2) tickSweep(memory);
-        if (frameSeqCounter == 7)     tickEnvelopeVolume(memory);
+        if (frameSeqCounter == 7)     tickEnvelopeVolume();
         frameSeqCounter++;
         frameSeqCounter &= 0x7;
     }
@@ -67,6 +74,7 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
             tickTrameSequencer(memory);
             channel1.tick(memory);
             channel2.tick(memory);          // one M-cycle per call
+            channel3.tick(memory);          // one M-cycle per call
 
             sampleTimer += 1.0;
             if (sampleTimer >= CYCLES_PER_SAMPLE) {
@@ -80,12 +88,13 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
 void Apu::mixer() {
     float combo = (
         toFloat(channel1.amplitude) +
-        toFloat(channel2.amplitude) + 0
-        // toFloat(channel3.amplitude) +
+        toFloat(channel2.amplitude) +
+        toFloat(channel3.amplitude) + 0
         // toFloat(channel4.amplitude)
-    ) / 2.f;
+    ) / 3.f;
     // float combo = toFloat(channel1.amplitude);
     // float combo = toFloat(channel2.amplitude);
+    // float combo = toFloat(channel3.amplitude);
     audioQueue.push_back(combo);
 }
 

@@ -12,6 +12,7 @@ class Channel {
 
         const int GAMEBOY_FREQUENCY = 1'048'576;
         const Word PERIOD_BOUNDS = 2048;
+        static const Word MAX_LENGTH_TIMER;
         int amplitude = 0;
 
         virtual void tick(Mmu &memory) = 0;
@@ -30,7 +31,7 @@ class Channel {
         Byte NRx4;
 
         bool channelEnabled;
-        Byte lengthTimer;
+        Word lengthTimer;
         bool left, right;
         bool DACenabled;
 
@@ -59,13 +60,14 @@ class Channel1 : public Channel {
         void reset();
         void tickLength(Mmu &memory);
         void tickSweep(Mmu &memory);
-        void tickEnvelopeVolume(Mmu &memory);
+        void tickEnvelopeVolume();
         void setEnabled(bool enabled, Mmu &memory);
         void writeByte(Mmu &memory, Word address, Byte value);
 
-        void debug(Mmu &memory);
+        void debug();
 
     private:
+        static const Word MAX_LENGTH_TIMER = 64;
         bool lengthEnable;
         bool isEnvelopeIncreasing;
         Word envelopePeriodTimer;
@@ -76,17 +78,20 @@ class Channel1 : public Channel {
         Byte initialVolume;
         Word period;
         int periodTimer;
+        Byte NR10;
 
+        // sweep
         Byte sweepPeriod;
-        Byte sweepShift;
         bool sweepDecreasing;
+        Byte sweepShift;
+
         int sweepTimer;
         bool sweepEnabled;
-        int shadowFrequency;
+        Word shadowFrequency;
 
 
         void trigger(Mmu &memory);
-        int calculateFreq();
+        Word calculateSweepFreq(Mmu &memory);
 };
 
 #endif
@@ -103,13 +108,14 @@ class Channel2 : public Channel {
         void tick(Mmu &memory);
         void reset();
         void tickLength(Mmu &memory);
-        void tickEnvelopeVolume(Mmu &memory);
+        void tickEnvelopeVolume();
         void setEnabled(bool enabled, Mmu &memory);
         void writeByte(Mmu &memory, Word address, Byte value);
 
-        void debug(Mmu &memory);
+        void debug();
 
     private:
+        static const Word MAX_LENGTH_TIMER = 64;
         bool lengthEnable;
         bool isEnvelopeIncreasing;
         Word envelopePeriodTimer;
@@ -141,6 +147,14 @@ class Channel3 : public Channel {
         void trigger(Mmu &memory);
         void writeByte(Mmu &memory, Word address, Byte value);
     private:
+        static const Word MAX_LENGTH_TIMER = 256;
+        Byte period;
+        bool lengthEnable;
+        float outputLevel;
+        Byte waveIdx; // wave index
+        bool lowNibble; // which have of a byte are we reading
+        std::array<Byte, 16> waveRam; // 0xFF30 - 0xFF3F;
+        Byte NR30;
 };
 
 #endif

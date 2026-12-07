@@ -8,29 +8,27 @@
 // Channel 1
 #pragma region
 
-Channel1::Channel1() : Channel() {}
+Channel1::Channel1() : Channel(), sweepTimer{0} {}
 
 
-void Channel1::reset() {
-
-}
+void Channel1::reset() {}
 
 
 void Channel1::writeByte(Mmu &memory, Word address, Byte value) {
     Byte _NR52 = memory.getIoRegister(Mmu::NR52); // Audio Master Control
     bool masterAudioEnable = getBit(_NR52, 7); // 7th bit is master audio enable
-    bool channelOn = getBit(_NR52, Apu::Ch1On);
 
     switch (address) {
         case (Mmu::NR10): {
             sweepPeriod = (value >> 4) & 0x7; // bits 6-4
             sweepDecreasing = getBit(value, 3); // bit 3
             sweepShift = value & 0x7; // bits 2-0
+            NR10 = value;
             break;
         }
         case (Mmu::NR11): {
             if (masterAudioEnable) NRx1 = value;
-            lengthTimer = 64 - (value & 0x3F); // bottom 6 bits
+            lengthTimer = MAX_LENGTH_TIMER - (value & 0x3F); // bottom 6 bits
             selectedDutyCycle = (value >> 6) & 0x3; // top 2 bits
             break;
         } 
@@ -77,6 +75,10 @@ void Channel1::writeByte(Mmu &memory, Word address, Byte value) {
             NRx4 = value;
             break;
         }
+        default: {
+            printf("address out of range 0x%04x with a value of 0x%02x\n", address, value);
+            break;
+        }
     }
 }
 
@@ -117,12 +119,16 @@ void Channel1::tick(Mmu &memory) {
 
 
 void Channel1::trigger(Mmu &memory) {
-    // printf("ch2 trigger\n");
     if (DACenabled) setEnabled(true, memory);
 
     if (lengthTimer == 0) {
-        lengthTimer = 64;
+        lengthTimer = MAX_LENGTH_TIMER;
     }
+
+    shadowFrequency = period;
+    sweepTimer = sweepPeriod == 0 ? 8 : sweepPeriod;
+    sweepEnabled = (sweepPeriod != 0 || sweepShift != 0);
+
 
     // each M cycle (cycle provided to components from CPU): period timer decremented by 4
     periodTimer = (PERIOD_BOUNDS - period) * 4;
@@ -133,8 +139,7 @@ void Channel1::trigger(Mmu &memory) {
 }
 
 
-void Channel1::tickEnvelopeVolume(Mmu &memory) {
-    // printf("ch2 tick env vol\n");
+void Channel1::tickEnvelopeVolume() {
     if (!channelEnabled || stepPeriodPace) return;
 
     if (period != 0) {
@@ -168,8 +173,7 @@ void Channel1::tickSweep(Mmu &memory) {
         sweepTimer -= 1;
     }
 
-    int frequency;
-    int newFrequency;
+    Word newFrequency;
 
     if (sweepTimer == 0) {
         if (sweepPeriod > 0) {
@@ -179,27 +183,29 @@ void Channel1::tickSweep(Mmu &memory) {
         }
 
         if (sweepEnabled && sweepPeriod > 0) {
-            newFrequency = calculateFreq();
+            newFrequency = calculateSweepFreq(memory);
 
             if (newFrequency < PERIOD_BOUNDS && sweepShift > 0) {
-                frequency = newFrequency;
+                period = newFrequency;
                 shadowFrequency = newFrequency;
 
-                calculateFreq();
+                calculateSweepFreq(memory);
             }
         }
     }
 }
 
 
-int Channel1::calculateFreq() {
-    int newFrequency = shadowFrequency >> sweepShift;
+Word Channel1::calculateSweepFreq(Mmu &memory) {
+    Word newFrequency = shadowFrequency >> sweepShift;
 
     if (sweepDecreasing) {
         newFrequency = shadowFrequency - newFrequency;
     } else {
         newFrequency += shadowFrequency;
     }
+
+    if (newFrequency >= PERIOD_BOUNDS) setEnabled(false, memory);
 
     return newFrequency;
 }
@@ -217,7 +223,7 @@ void Channel1::setEnabled(bool enabled, Mmu &memory) {
 }
 
 
-void Channel1::debug(Mmu &memory) {
+void Channel1::debug() {
     printf("Channel1 - Regs: %02X %02X %02X %02X\n", NRx1, NRx2, NRx3, NRx4);
     printf("Channel1 - Duty and Duty Bit: %02x, %d\n", dutyTable[selectedDutyCycle], dutyBit);
     printf("Channel1 - Amplitude: %i\n", amplitude);
@@ -248,7 +254,7 @@ void Channel2::writeByte(Mmu &memory, Word address, Byte value) {
     switch (address) {
         case (Mmu::NR21): {
             if (masterAudioEnable) NRx1 = value;
-            lengthTimer = 64 - (value & 0x3F); // bottom 6 bits
+            lengthTimer = MAX_LENGTH_TIMER - (value & 0x3F); // bottom 6 bits
             selectedDutyCycle = (value >> 6) & 0x3; // top 2 bits
             break;
         } 
@@ -295,6 +301,10 @@ void Channel2::writeByte(Mmu &memory, Word address, Byte value) {
             NRx4 = value;
             break;
         }
+        default: {
+            printf("address out of range 0x%04x with a value of 0x%02x\n", address, value);
+            break;
+        }
     }
 }
 
@@ -339,7 +349,7 @@ void Channel2::trigger(Mmu &memory) {
     if (DACenabled) setEnabled(true, memory);
 
     if (lengthTimer == 0) {
-        lengthTimer = 64;
+        lengthTimer = MAX_LENGTH_TIMER;
     }
 
     // each M cycle (cycle provided to components from CPU): period timer decremented by 4
@@ -351,7 +361,7 @@ void Channel2::trigger(Mmu &memory) {
 }
 
 
-void Channel2::tickEnvelopeVolume(Mmu &memory) {
+void Channel2::tickEnvelopeVolume() {
     // printf("ch2 tick env vol\n");
     if (!channelEnabled || stepPeriodPace) return;
 
@@ -393,25 +403,11 @@ void Channel2::setEnabled(bool enabled, Mmu &memory) {
 }
 
 
-// void Channel2::setDacEnabled() {
-//     DACenabled = (NRx2 & 0xF8) != 0; // if any of the bits 3-7 are on, dac enabled
-// }
-
-
-// void Channel2::setPeriod() {
-//     // takes top 3 bits from NRx4 and makes an 11 bit period with NRx3
-//     period = ((NRx4 & 0x7) << 8) | NRx3;
-// }
-
-
-void Channel2::debug(Mmu &memory) {
+void Channel2::debug() {
     printf("Channel2 - Regs: %02X %02X %02X %02X\n", NRx1, NRx2, NRx3, NRx4);
-    // printf("Channel2 - Length Timer: %d\n", memory.ch2LengthTimer);
     printf("Channel2 - Duty and Duty Bit: %02x, %d\n", dutyTable[selectedDutyCycle], dutyBit);
     printf("Channel2 - Amplitude: %i\n", amplitude);
     printf("Channel2 - Period: %d\n", period);
-    // printf("Channel2 - envelopePeriodTimer: %d\n", envelopePeriodTimer);
-    // printf("Channel2 - Envelope Current Volume: %d\n", memory.ch2EnvelopeCurrentVolume);
     printf("\n");
 }
 
@@ -421,10 +417,114 @@ void Channel2::debug(Mmu &memory) {
 // Channel 3
 #pragma region
 
-// Channel3::Channel3() {}
+Channel3::Channel3() : Channel(), waveIdx{0}, lowNibble{true} {
+    std::fill(waveRam.begin(), waveRam.end(), 0);
+}
 
-// void Channel3::tick(Mmu &memory) {}
-// void Channel3::tickLength(Mmu &memory) {}
+
+void Channel3::reset() {}
+
+
+void Channel3::tick(Mmu &memory) {
+    channelEnabled = getBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch3On);
+
+    if (channelEnabled) {
+
+        // 2 notes are contained within each byte of wave ram
+        // scale the output by the output level
+        // amplitude = (waveRam[waveIdx] >> (lowNibble ? 0 : 4)) * outputLevel;
+        amplitude = (waveRam[waveIdx] >> (lowNibble ? 0 : 4));
+
+        if (!lowNibble) waveIdx++; // every other beat increment the notes
+        waveIdx &= 0xF; // max of 16
+        lowNibble = !lowNibble;
+    }
+}
+
+
+void Channel3::tickLength(Mmu &memory) {
+    if (lengthTimer <= 0 || !lengthEnable) return;
+    lengthTimer--;
+    if (lengthTimer <= 0) setEnabled(false, memory);
+}
+
+
+void Channel3::setEnabled(bool enabled, Mmu &memory) {
+    if (enabled) {
+        channelEnabled = enabled;
+        // setIoRegister of NR52, setting the ChannelOn bit
+        memory.setIoRegister(Mmu::NR52, setBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch3On));
+    } else {
+        channelEnabled = enabled;
+        memory.setIoRegister(Mmu::NR52, resetBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch3On));
+    }
+}
+
+
+void Channel3::trigger(Mmu &memory) {
+    setEnabled(true, memory);
+
+    if (lengthTimer == 0) {
+        lengthTimer = MAX_LENGTH_TIMER;
+    }
+
+    amplitude = amplitude * outputLevel;
+}
+
+
+void Channel3::writeByte(Mmu &memory, Word address, Byte value) {
+    // printf("ch3 write 0x%04x 0x%02x\n", address, value);
+    // printf("waveram 0 1 2\n%02x %02x %02x\n", waveRam[0],waveRam[1],waveRam[2]);
+    Byte _NR52 = memory.getIoRegister(Mmu::NR52); // Audio Master Control
+    bool masterAudioEnable = getBit(_NR52, 7); // 7th bit is master audio enable
+
+    switch (address) {
+        // wave ram 0xFF30 - 0xFF3F
+        case 0xFF30 ... 0xFF3F: { waveRam[0xFF3F - address] = value; break; }
+        case (Mmu::NR30): {
+            DACenabled = getBit(value, 7);
+            NR30 = value;
+            break;
+        }
+        case (Mmu::NR31): {
+            if (masterAudioEnable) NRx1 = value;
+            lengthTimer = MAX_LENGTH_TIMER - value; // bottom 6 bits
+            break;
+        }
+        case (Mmu::NR32): {
+            NRx2 = value;
+            Byte outputLevelBits = (value >> 5) & 0x2; // bits 6-5
+            printf("olb %02x\n", outputLevelBits);
+            switch (outputLevelBits) {
+                case (0x0): { outputLevel = 0; break; }
+                case (0x1): { outputLevel = 1; break; }
+                case (0x2): { outputLevel = .5; break; }
+                case (0x3): { outputLevel = .25; break; }
+            }
+            break;
+        }
+        case (Mmu::NR33): {
+            // leave top 3 bits (7 = 111) and add in bottom 8
+            period = (period & 0x700) | value;
+            NRx3 = value;
+            break;
+        }
+        case (Mmu::NR34): {
+            lengthEnable = getBit(value, 6);
+            // set top 3 bits of period using bottom 3 of NRx4
+            period = (period & 0xFF) | ((value & 0x7) << 8);
+
+            if (getBit(value, 7)) trigger(memory);
+
+            NRx4 = value;
+            break;
+        }
+        default: {
+            printf("address out of range 0x%04x with a value of 0x%02x\n", address, value);
+            break;
+        }
+    }
+}
 
 #pragma endregion
 

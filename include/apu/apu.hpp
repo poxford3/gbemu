@@ -38,7 +38,7 @@ class Apu {
         int currentVolume;
         Channel1 channel1;
         Channel2 channel2;
-        // Channel3 channel3;
+        Channel3 channel3;
         // Channel4 channel4;
         bool isCgb2xSpeed = false;
         bool prevDivCounter;
@@ -52,7 +52,7 @@ class Apu {
         void tickTrameSequencer(Mmu &memory);
         void tickLength(Mmu &memory);
         void tickSweep(Mmu &memory);
-        void tickEnvelopeVolume(Mmu &memory);
+        void tickEnvelopeVolume();
         float toFloat(int v) { return (v / 7.5f) - 1.0f; } // 7.5 = 15/2 with 15 being max amplitude of channel
         void mixer();
 

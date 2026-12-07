@@ -356,7 +356,8 @@ void Mmu::writeByte(Word address, Byte value) {
     } else if (address >= 0xFF00 && address <= 0xFF7F) {
         if (address == DIV || address == LY) {
             setIoRegister(address, 0); // writes to DIV (0xFF04) and LY (0xFF44) always result in 0
-        } else if (address >= NR10 && address <= NR44) {
+        } else if ((address >= NR10 && address <= NR44) || (address >= 0xFF30 && address <= 0xFF3F)) {
+            // channel registers and wave ram
             handleApuWrite(address, value);
         } else {
             setIoRegister(address, value);
