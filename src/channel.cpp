@@ -432,8 +432,7 @@ void Channel3::tick(Mmu &memory) {
 
         // 2 notes are contained within each byte of wave ram
         // scale the output by the output level
-        // amplitude = (waveRam[waveIdx] >> (lowNibble ? 0 : 4)) * outputLevel;
-        amplitude = (waveRam[waveIdx] >> (lowNibble ? 0 : 4));
+        amplitude = (waveRam[waveIdx] >> (lowNibble ? 0 : 4)) * outputLevel;
 
         if (!lowNibble) waveIdx++; // every other beat increment the notes
         waveIdx &= 0xF; // max of 16
@@ -493,8 +492,8 @@ void Channel3::writeByte(Mmu &memory, Word address, Byte value) {
         }
         case (Mmu::NR32): {
             NRx2 = value;
-            Byte outputLevelBits = (value >> 5) & 0x2; // bits 6-5
-            printf("olb %02x\n", outputLevelBits);
+            Byte outputLevelBits = (value >> 5) & 0x3; // bits 6-5
+            // printf("olb %02x\n", outputLevelBits);
             switch (outputLevelBits) {
                 case (0x0): { outputLevel = 0; break; }
                 case (0x1): { outputLevel = 1; break; }
