@@ -30,18 +30,14 @@ void Ppu::LCDStatus(Mmu &memory, uint &cycles, Byte &lcdc) {
     }
 
     Byte newMode;
-    bool modeInt;
     if (LY >= GAMEBOY_HEIGHT) {
         newMode = VBLANK; // mode 1
-        modeInt = getBit(lcdStat, MODE1_INT);
     } else if (scanlineCounter >= 456 - MODE2LEN) {
         newMode = OAM; // mode 2
-        modeInt = getBit(lcdStat, MODE2_INT);
     } else if (scanlineCounter >= 456 - (MODE2LEN + MODE3LEN)) { // TODO maybe make this into one combined value (mode 3 bounds)
         newMode = DRAWING; // mode 3
     } else {
         newMode = HBLANK; // mode 0
-        modeInt = getBit(lcdStat, MODE0_INT);
     }
 
     // set the lcd stat bits (bottom 2 bits)
