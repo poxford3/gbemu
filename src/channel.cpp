@@ -531,9 +531,72 @@ void Channel3::writeByte(Mmu &memory, Word address, Byte value) {
 // Channel 4
 #pragma region
 
-// Channel4::Channel4() {}
+Channel4::Channel4() {}
 
-// void Channel4::tick(Mmu &memory) {}
-// void Channel4::tickLength(Mmu &memory) {}
+
+void Channel4::tick(Mmu &memory) {}
+
+
+void Channel4::tickLength(Mmu &memory) {}
+void Channel4::trigger(Mmu &memory) {}
+void Channel4::reset() {}
+void Channel4::setEnabled(bool enabled, Mmu &memory) {}
+
+
+void Channel4::writeByte(Mmu &memory, Word address, Byte value) {
+    Byte _NR52 = memory.getIoRegister(Mmu::NR52); // Audio Master Control
+    bool masterAudioEnable = getBit(_NR52, 7); // 7th bit is master audio enable
+
+    switch (address) {
+        case (Mmu::NR41): {
+            if (masterAudioEnable) NRx2 = value;
+            lengthTimer = MAX_LENGTH_TIMER - value; // bottom 6 bits
+            break;
+        }
+        case (Mmu::NR42): {
+            bool oldIsEnvelopeIncreasing = isEnvelopeIncreasing;
+            Byte oldStepPeriodPace = stepPeriodPace;
+
+            // initialize values from registers
+            initialVolume = (value >> 4) & 0xF; // bits 7-4
+            isEnvelopeIncreasing = getBit(value, 3);
+            stepPeriodPace = value & 0x7; // bottom 3 bits
+            DACenabled = (value & 0xF8) != 0;
+
+            if (!DACenabled || lengthTimer == 0) setEnabled(false, memory);
+
+            if (channelEnabled) {
+                // https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware#:~:text=through%20most%20songs.-,%22Zombie%22%20mode,-%3A%20the%20volume%20can
+                if (oldStepPeriodPace == 0 && envelopeUpdating) { // add in was channel updating from zombie mode docs
+                    envelopeCurrentVolume++;
+                } else {
+                    envelopeCurrentVolume += 2;
+                }
+                if (oldIsEnvelopeIncreasing != isEnvelopeIncreasing)
+                    envelopeCurrentVolume = 16 - envelopeCurrentVolume;
+                envelopeCurrentVolume &= 0xF;
+            }
+
+            NRx2 = value;
+            break;
+        }
+        case (Mmu::NR43): {
+            NRx3 = value;
+
+            break;
+        }
+        case (Mmu::NR44): {
+            lengthEnable = getBit(value, 6);
+            if (getBit(value, 7)) trigger(memory);
+
+            NRx4 = value;
+            break;
+        }
+        default: {
+            printf("address out of range 0x%04x with a value of 0x%02x\n", address, value);
+            break;
+        }
+    }
+}
 
 #pragma endregion

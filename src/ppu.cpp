@@ -1,6 +1,8 @@
 #include "ppu.hpp"
 #include "gameboy.hpp"
 #include "utils/bit.hpp"
+#include <chrono>
+#include <thread>
 
 Ppu::Ppu() {}
 
@@ -16,7 +18,7 @@ void Ppu::reset() {
 Ppu::~Ppu() {}
 
 
-void Ppu::LCDStatus(Mmu &memory, uint &cycles, Byte &lcdc) {
+void Ppu::LCDStatus(Mmu &memory, Byte &lcdc) {
     Byte lcdStat = memory.readByte(Mmu::STAT);
     Byte LY = memory.readByte(Mmu::LY); // current line
     Byte LYC = memory.readByte(Mmu::LYC); // current line compare
@@ -147,12 +149,14 @@ void Ppu::loadWinToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc) {
         printf("loadScanline out of bounds: %d\n", currentLine);
         return;
     }
+
     int winX = memory.readByte(Mmu::WX) - 7; // window x pos is offset by 7, subtracting 7 to get actual pos
     int winY = memory.readByte(Mmu::WY);
     Word winPalette = memory.readByte(Mmu::BGP); // window shares the palette with the bg
     windowLineCounter++; // every time a window pixel is rendered, add to windowLineCounter
     Word tileMapStart = (getBit(lcdc, WIN_TILE_MAP_SELECT) == 1) ? 0x9c00 : 0x9800;
     Word tileDataStart = (getBit(lcdc, BG_WIN_TILE_DATA_SELECT) == 1) ? 0x8000 : 0x9000;
+
 
     for (int col = 0; col < GAMEBOY_WIDTH; col++) {
 
@@ -254,9 +258,9 @@ void Ppu::renderScanline(Mmu &memory, Byte &currentLine, Byte &lcdc) {
     } else {
         loadBgToFrameBuffer(memory, currentLine, lcdc);
         if (
-            winYcondition &&
-            getBit(lcdc, WIN_ENABLE) &&
-            static_cast<int>(memory.readByte(Mmu::WX) - 7) < GAMEBOY_WIDTH
+            winYcondition
+            && getBit(lcdc, WIN_ENABLE)
+            && static_cast<Byte>(memory.readByte(Mmu::WX)) < (GAMEBOY_WIDTH + 7)
         ) {
             loadWinToFrameBuffer(memory, currentLine, lcdc);
         }
@@ -270,7 +274,7 @@ void Ppu::updateGraphics(Mmu &memory, uint cycles) {
 
     scanlineCounter -= cycles;
     Byte lcdc = memory.readByte(Mmu::LCDC); // LCD control
-    LCDStatus(memory, cycles, lcdc);
+    LCDStatus(memory, lcdc);
 
     bool isLcdEnabled = getBit(lcdc, LCD_PPU_ENABLE);
     if (!isLcdEnabled) {
@@ -305,7 +309,6 @@ void Ppu::loadTileData(Mmu &memory) {
     Word tileDataStart = 0x8000; // tile block 0 starts at $8000
     const int tilesPerRow = 16;
     Byte bgPalette = memory.readByte(Mmu::BGP);
-    // printf("0x%02x\n", bgPalette);
     for (int tile = 0; tile < 384; tile++) { // 384 tiles across the 3 blocks ($8000 - $97FF => 6144 bytes / 16 bytes per tile = 384)
         Word tileAddress = tileDataStart + (tile * 16); // tiles 16 bytes wide
         int tileX = (tile % tilesPerRow) * 8;

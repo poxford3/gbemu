@@ -85,7 +85,7 @@ class Ppu {
         void loadWinToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc);
         void loadBgToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc);
         void renderScanline(Mmu &memory, Byte &currentLine, Byte &lcdc);
-        void LCDStatus(Mmu &memory, uint &cycles, Byte &lcdc);
+        void LCDStatus(Mmu &memory, Byte &lcdc);
 };
 
 #endif

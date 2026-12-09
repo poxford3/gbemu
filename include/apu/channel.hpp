@@ -173,6 +173,15 @@ class Channel4 : public Channel {
         void trigger(Mmu &memory);
         void writeByte(Mmu &memory, Word address, Byte value);
     private:
+        static const Word MAX_LENGTH_TIMER = 64;
+        Byte period;
+        Word lengthTimer;
+        bool lengthEnable;
+        bool isEnvelopeIncreasing;
+        bool envelopeUpdating;
+        Byte stepPeriodPace; // amount that the envelope changes per cycle (?)
+        Byte initialVolume;
+        int envelopeCurrentVolume;
 };
 
 #endif
