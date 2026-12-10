@@ -12,6 +12,7 @@ class Gameboy {
         bool checksumPassed = false;
         int divCycles = 0;   // counts cycles until DIV increments (every 256 cycles)
         int timaCycles = 0;  // counts cycles until TIMA increments (based on TAC speed)
+        uint frameCycles;
         uint CYCLES_PER_FRAME = 70224; // 70224 cycles per frame, based on 59.73 FPS and 4.19 MHz clock speed
 
         Gameboy();

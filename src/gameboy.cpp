@@ -5,7 +5,7 @@
 #include "utils/types.hpp"
 #include "cpu/opcodeNames.hpp"
 
-Gameboy::Gameboy() {
+Gameboy::Gameboy(): frameCycles{0} {
     start();
 }
 
@@ -36,7 +36,6 @@ Gameboy::~Gameboy() {}
 
 void Gameboy::runFrame() {
     if (checksumPassed) {
-        uint frameCycles = 0;
         while (frameCycles <= CYCLES_PER_FRAME) { // 70224 cycles per frame
             uint cycles = tickCpu();
             updateTimer(cycles);
@@ -45,6 +44,7 @@ void Gameboy::runFrame() {
             handleInterrupts();
             frameCycles += cycles;
         }
+        frameCycles -= CYCLES_PER_FRAME;
     } else {
         printf("checksum failed, game will not run.\n");
     }
