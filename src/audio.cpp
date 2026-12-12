@@ -17,7 +17,7 @@ bool AudioPlayer::init(int rate, int targetMs) {
     }
 
     targetBytes = have.freq * targetMs / 1000 * have.channels * sizeof(sWord);
-    std::cout << "target bytes " << targetBytes << "\n" << std::endl;
+    // std::cout << "target bytes " << targetBytes << "\n" << std::endl;
     SDL_PauseAudioDevice(dev, 0);
     return true;
 }

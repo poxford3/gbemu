@@ -1,8 +1,5 @@
 #include <iostream>
-// #include "mmu.hpp"
 #include "channel.hpp"
-// #include "utils/types.hpp"
-// #include "utils/bit.hpp"
 
 #ifndef APU_HPP
 #define APU_HPP
@@ -32,14 +29,14 @@ class Apu {
             Ch4On = 3,
             AudioOn = 7
         };
+        Channel1 channel1;
+        Channel2 channel2;
+        Channel3 channel3;
+        Channel4 channel4;
     private:
         Word audioCycles; // tracks cycles hit by the APU (not every cycle comes in and is ran)
 
         int currentVolume;
-        Channel1 channel1;
-        Channel2 channel2;
-        Channel3 channel3;
-        // Channel4 channel4;
         bool isCgb2xSpeed = false;
         bool prevDivCounter;
         static constexpr double M_CYCLE_HZ = 1048576.0;  // 4194304 / 4

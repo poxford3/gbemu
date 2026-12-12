@@ -4,13 +4,14 @@
 #include <chrono>
 #include <thread>
 
-Ppu::Ppu() {}
+Ppu::Ppu(): scanlineCounter{0} {}
 
 
 void Ppu::reset() {
     tileData.fill(0);
     oldIntCheck = false;
-    for (size_t i = 0; i < frameBuffer.size(); i++) frameBuffer[i] = 0;
+    for (size_t i = 0; i < frameBuffer1.size(); i++) frameBuffer1[i] = 0;
+    for (size_t i = 0; i < frameBuffer2.size(); i++) frameBuffer2[i] = 0;
     palette.selectedPalette = BlackWhite;
 }
 
@@ -110,15 +111,8 @@ void Ppu::loadOamToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc) {
             Byte hi = memory.readByte(tileAddress + 1);
             for (int col = 7; col >= 0; --col) {
                 if (xPos + col < 0 || xPos + col >= GAMEBOY_WIDTH) continue;
-                int colUsed = col;
-                // if (xFlip) {
-                //     colUsed -= 7;
-                //     colUsed *= -1;
-                // }
 
                 int tileX = xFlip ? 7 - col : col;
-
-                // Byte paletteId = getBit(lo, 7 - colUsed) | (getBit(hi, 7 - colUsed) << 1);
                 Byte paletteId = getBit(lo, 7 - tileX) | (getBit(hi, 7 - tileX) << 1);
 
                 Byte colorIndex = objPalette >> (paletteId * 2) & 0b11;
@@ -132,11 +126,12 @@ void Ppu::loadOamToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc) {
 
                 if (paletteId > 0) { // if the color is not transparent, draw it
                     int index = ((currentLine * GAMEBOY_WIDTH) + xPos + col) * 3;
-                    // if (priority && frameBuffer[index] > 0) continue;
+                    // if (priority && frameBuffer1[index] > 0) continue;
+                    if (priority) continue;
 
-                    frameBuffer[index + 0] = c.r;
-                    frameBuffer[index + 1] = c.g;
-                    frameBuffer[index + 2] = c.b;
+                    frameBuffer1[index + 0] = c.r;
+                    frameBuffer1[index + 1] = c.g;
+                    frameBuffer1[index + 2] = c.b;
                 }
             }
         }
@@ -191,9 +186,9 @@ void Ppu::loadWinToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc) {
         }
 
         int index = ((currentLine * GAMEBOY_WIDTH) + col) * 3;
-        frameBuffer[index + 0] = c.r; // r
-        frameBuffer[index + 1] = c.g; // g
-        frameBuffer[index + 2] = c.b; // b
+        frameBuffer1[index + 0] = c.r; // r
+        frameBuffer1[index + 1] = c.g; // g
+        frameBuffer1[index + 2] = c.b; // b
     }
 }
 
@@ -241,9 +236,9 @@ void Ppu::loadBgToFrameBuffer(Mmu &memory, Byte &currentLine, Byte &lcdc) {
         }
 
         int index = ((currentLine * GAMEBOY_WIDTH) + col) * 3;
-        frameBuffer[index + 0] = c.r; // r
-        frameBuffer[index + 1] = c.g; // g
-        frameBuffer[index + 2] = c.b; // b
+        frameBuffer1[index + 0] = c.r; // r
+        frameBuffer1[index + 1] = c.g; // g
+        frameBuffer1[index + 2] = c.b; // b
     }
 }
 
@@ -254,7 +249,10 @@ void Ppu::renderScanline(Mmu &memory, Byte &currentLine, Byte &lcdc) {
 
     Byte BGandWinEnabled = getBit(lcdc, BG_WIN_ENABLE); // if this is false, the background and window are disabled, and the bg&window are white
     if (!BGandWinEnabled) {
-        std::fill(frameBuffer.begin() + (currentLine * GAMEBOY_WIDTH * 3), frameBuffer.begin() + ((currentLine + 1) * GAMEBOY_WIDTH * 3), 255); // make the current line white
+        // make the current line white
+        std::fill(frameBuffer1.begin() + (currentLine * GAMEBOY_WIDTH * 3),
+            frameBuffer1.begin() + ((currentLine + 1) * GAMEBOY_WIDTH * 3),
+            255);
     } else {
         loadBgToFrameBuffer(memory, currentLine, lcdc);
         if (
@@ -291,13 +289,14 @@ void Ppu::updateGraphics(Mmu &memory, uint cycles) {
         currentLine++;
         if (currentLine > 153) {
             currentLine = 0;
-        } else
-        if (currentLine == GAMEBOY_HEIGHT) { // if end of line, enter vblank
+        } else if (currentLine == GAMEBOY_HEIGHT) { // if end of line, enter vblank
             winYcondition = false; // window Y condition set to false every VBLank
             windowLineCounter = 0; // resets at the beginning of each VBlank
             // set bit 0 of IF to request vblank interrupt
             Byte IFreg = memory.readByte(Mmu::IF);
             IFreg = setBit(IFreg, Cpu::Interrupt::VBLANK);
+            // swap frame buffer to show what has been worked on
+            std::swap(frameBuffer1, frameBuffer2);
             memory.writeByte(Mmu::IF, IFreg);
         }
         memory.setIoRegister(Mmu::LY, currentLine);

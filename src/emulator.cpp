@@ -164,7 +164,7 @@ void Emulator::run() {
             }
 
             SDL_Rect gameboySection = {0, static_cast<int>(menuSize.y), static_cast<int>(gameboyWidth), static_cast<int>(gameboyHeight)};
-            SDL_UpdateTexture(gbTexture, NULL, gameboy->ppu.frameBuffer.data(), gameboy->ppu.GAMEBOY_WIDTH * 3);
+            SDL_UpdateTexture(gbTexture, NULL, gameboy->ppu.frameBuffer1.data(), gameboy->ppu.GAMEBOY_WIDTH * 3);
             SDL_RenderCopy(renderer, gbTexture, NULL, &gameboySection);
 
             // audio
@@ -354,6 +354,10 @@ void Emulator::renderMenuBar() {
             Byte _if = gameboy->mmu.readByte(Mmu::IF);
             Byte _ie = gameboy->mmu.interruptEnableRegister;
             Byte _ime = gameboy->cpu.IME;
+            int ch1amp = gameboy->apu.channel1.amplitude;
+            int ch2amp = gameboy->apu.channel2.amplitude;
+            int ch3amp = gameboy->apu.channel3.amplitude;
+            int ch4amp = gameboy->apu.channel4.amplitude;
             ImGui::Text("A: 0x%02x\tF: 0x%02x", gameboy->cpu.A, gameboy->cpu.F);
             ImGui::Text("B: 0x%02x\tC: 0x%02x", gameboy->cpu.B, gameboy->cpu.C);
             ImGui::Text("D: 0x%02x\tE: 0x%02x", gameboy->cpu.D, gameboy->cpu.E);
@@ -364,6 +368,7 @@ void Emulator::renderMenuBar() {
             ImGui::Text("Palette: 0b%s", std::bitset<8>(bgPal).to_string().c_str());
             ImGui::Text("LY: 0x%02x", ly);
             ImGui::Text("JOYP: 0x%02x", joyp);
+            ImGui::Text("Ch 1: %i\t2: %i\t3 %i\t4: %i",ch1amp, ch2amp, ch3amp, ch4amp);
             ImGui::Text("IF: 0x%02x, IE: %02x, IME: %d", _if, _ie, _ime);
         }
         ImGui::End();

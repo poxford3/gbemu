@@ -35,7 +35,9 @@ class Ppu {
 
         // 3 bytes per pixel for background
         static const uint frameBufferSize = GAMEBOY_HEIGHT * GAMEBOY_WIDTH * 3;
-        std::array<Byte, frameBufferSize> frameBuffer;
+        // 2 swapable frame buffers to always show what's ready
+        std::array<Byte, frameBufferSize> frameBuffer1;
+        std::array<Byte, frameBufferSize> frameBuffer2;
         std::array<Byte, TILEDATA_HEIGHT * TILEDATA_WIDTH * 3> tileData;
         void updateGraphics(Mmu &memory, uint cycles);
         void loadTileData(Mmu &memory);

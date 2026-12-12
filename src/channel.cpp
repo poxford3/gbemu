@@ -5,10 +5,10 @@
 #include "utils/bit.hpp"
 #include "thread"
 
-// Channel 1
-#pragma region
 
-Channel1::Channel1() : Channel(), sweepTimer{0} {}
+#pragma region Channel1
+
+Channel1::Channel1() : Channel(), sweepTimer{0}, dutyBit{0} {}
 
 
 void Channel1::reset() {}
@@ -83,10 +83,7 @@ void Channel1::writeByte(Mmu &memory, Word address, Byte value) {
 }
 
 
-void Channel1::tick(Mmu &memory) {
-
-    channelEnabled = getBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch1On);
-
+void Channel1::tick() {
     if (channelEnabled) {
         periodTimer--;
         if (periodTimer <= 0) {
@@ -108,13 +105,6 @@ void Channel1::tick(Mmu &memory) {
     } else {
         amplitude = 0x0;
     }
-
-    // debug(memory);
-    // std::thread dbg(&Channel2::debug, this, std::ref(memory));
-    // dbg.detach();
-    // if (dbg.joinable()) {
-    //     dbg.join();
-    // }
 }
 
 
@@ -212,12 +202,11 @@ Word Channel1::calculateSweepFreq(Mmu &memory) {
 
 
 void Channel1::setEnabled(bool enabled, Mmu &memory) {
+    channelEnabled = enabled;
     if (enabled) {
-        channelEnabled = enabled;
         // setIoRegister of NR52, setting the ChannelOn bit
         memory.setIoRegister(Mmu::NR52, setBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch1On));
     } else {
-        channelEnabled = enabled;
         memory.setIoRegister(Mmu::NR52, resetBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch1On));
     }
 }
@@ -235,10 +224,9 @@ void Channel1::debug() {
 #pragma endregion
 
 
-// Channel 2
-#pragma region
+#pragma region Channel2
 
-Channel2::Channel2() : Channel() {}
+Channel2::Channel2() : Channel(), dutyBit{0} {}
 
 
 void Channel2::reset() {
@@ -309,10 +297,7 @@ void Channel2::writeByte(Mmu &memory, Word address, Byte value) {
 }
 
 
-void Channel2::tick(Mmu &memory) {
-
-    channelEnabled = getBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch2On);
-
+void Channel2::tick() {
     if (channelEnabled) {
         periodTimer--;
         if (periodTimer <= 0) {
@@ -392,12 +377,11 @@ void Channel2::tickLength(Mmu &memory) {
 
 
 void Channel2::setEnabled(bool enabled, Mmu &memory) {
+    channelEnabled = enabled;
+    // setIoRegister of NR52, setting the ChannelOn bit
     if (enabled) {
-        channelEnabled = enabled;
-        // setIoRegister of NR52, setting the ChannelOn bit
         memory.setIoRegister(Mmu::NR52, setBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch2On));
     } else {
-        channelEnabled = enabled;
         memory.setIoRegister(Mmu::NR52, resetBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch2On));
     }
 }
@@ -414,8 +398,7 @@ void Channel2::debug() {
 #pragma endregion
 
 
-// Channel 3
-#pragma region
+#pragma region Channel3
 
 Channel3::Channel3() : Channel(), waveIdx{0}, lowNibble{true} {
     std::fill(waveRam.begin(), waveRam.end(), 0);
@@ -425,14 +408,17 @@ Channel3::Channel3() : Channel(), waveIdx{0}, lowNibble{true} {
 void Channel3::reset() {}
 
 
-void Channel3::tick(Mmu &memory) {
-    channelEnabled = getBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch3On);
-
+void Channel3::tick() {
     if (channelEnabled) {
 
+        periodTimer--;
+        if (periodTimer == 0) {
+            periodTimer = (PERIOD_BOUNDS - period) * 4;
+        }
         // 2 notes are contained within each byte of wave ram
         // scale the output by the output level
-        amplitude = (waveRam[waveIdx] >> (lowNibble ? 0 : 4)) * outputLevel;
+        // printf("waveRam[idx]: 0x%02x\n", waveRam[waveIdx]);
+        amplitude = ((waveRam[waveIdx] >> (lowNibble ? 0 : 4)) & 0xF) * outputLevel;
 
         if (!lowNibble) waveIdx++; // every other beat increment the notes
         waveIdx &= 0xF; // max of 16
@@ -449,12 +435,11 @@ void Channel3::tickLength(Mmu &memory) {
 
 
 void Channel3::setEnabled(bool enabled, Mmu &memory) {
+    channelEnabled = enabled;
+    // setIoRegister of NR52, setting the ChannelOn bit
     if (enabled) {
-        channelEnabled = enabled;
-        // setIoRegister of NR52, setting the ChannelOn bit
         memory.setIoRegister(Mmu::NR52, setBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch3On));
     } else {
-        channelEnabled = enabled;
         memory.setIoRegister(Mmu::NR52, resetBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch3On));
     }
 }
@@ -463,11 +448,12 @@ void Channel3::setEnabled(bool enabled, Mmu &memory) {
 void Channel3::trigger(Mmu &memory) {
     setEnabled(true, memory);
 
-    if (lengthTimer == 0) {
-        lengthTimer = MAX_LENGTH_TIMER;
-    }
+    if (lengthTimer == 0) lengthTimer = MAX_LENGTH_TIMER;
+    // set period by NR33 with NRx4 as top 3 bits
+    // period = (NRx3) | ((NRx4 & 0x7) << 8);
+    periodTimer = (PERIOD_BOUNDS - period) * 4;
 
-    amplitude = amplitude * outputLevel;
+    // amplitude *= outputLevel;
 }
 
 
@@ -528,19 +514,84 @@ void Channel3::writeByte(Mmu &memory, Word address, Byte value) {
 #pragma endregion
 
 
-// Channel 4
-#pragma region
+#pragma region Channel4
 
-Channel4::Channel4() {}
-
-
-void Channel4::tick(Mmu &memory) {}
+Channel4::Channel4(): LFSR{0} {}
 
 
-void Channel4::tickLength(Mmu &memory) {}
-void Channel4::trigger(Mmu &memory) {}
+void Channel4::tick() {
+
+    // channelEnabled = getBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch4On);
+
+    if (channelEnabled) {
+        periodTimer--;
+        if (periodTimer == 0) {
+            periodTimer = (divisor > 0 ? (divisor  << 4) : 8) << divisorShift;
+
+            bool xorResult = (LFSR & 0x1) ^ ((LFSR & 0x2) >> 1); // xor bits 0 and 1
+            LFSR = (LFSR >> 1) | (xorResult << 14);
+
+            // if width mode, set bit 6 to xorResult
+            if (widthMode) xorResult ? setBit(LFSR, 6) : resetBit(LFSR, 6);
+        }
+
+        // amplitude is inverse of bit 1 LFSR * envCurrVol
+        amplitude = (!getBit(LFSR,1) * envelopeCurrentVolume);
+    }
+}
+
+
 void Channel4::reset() {}
-void Channel4::setEnabled(bool enabled, Mmu &memory) {}
+
+
+void Channel4::tickLength(Mmu &memory) {
+    if (lengthTimer <= 0 || !lengthEnable) return;
+    lengthTimer--;
+    if (lengthTimer <= 0) setEnabled(false, memory);
+}
+
+
+void Channel4::tickEnvelopeVolume() {
+    if (!channelEnabled || stepPeriodPace) return;
+
+    if (period != 0) {
+        if (periodTimer > 0) {
+            periodTimer--;
+        }
+
+        if (periodTimer == 0) {
+            periodTimer = stepPeriodPace;
+
+            if (((envelopeCurrentVolume < 0xF) && isEnvelopeIncreasing) || 
+                (envelopeCurrentVolume > 0x0) && !isEnvelopeIncreasing) {
+                    envelopeCurrentVolume += (isEnvelopeIncreasing ? 1 : -1);
+            } else {
+                envelopeUpdating = false;
+            }
+        }
+    }
+    // printf("env cur vol %i\n", envelopeCurrentVolume);
+}
+
+
+void Channel4::setEnabled(bool enabled, Mmu &memory) {
+    channelEnabled = enabled;
+    // setIoRegister of NR52, setting the ChannelOn bit
+    if (enabled) {
+        memory.setIoRegister(Mmu::NR52, setBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch4On));
+    } else {
+        memory.setIoRegister(Mmu::NR52, resetBit(memory.getIoRegister(Mmu::NR52), Apu::NR52::Ch4On));
+    }
+}
+
+
+void Channel4::trigger(Mmu &memory) {
+    setEnabled(true, memory);
+    if (lengthTimer == 0) lengthTimer = MAX_LENGTH_TIMER;
+    envelopePeriodTimer = 0;
+    envelopeCurrentVolume = initialVolume;
+    LFSR = 0;
+}
 
 
 void Channel4::writeByte(Mmu &memory, Word address, Byte value) {
@@ -550,6 +601,7 @@ void Channel4::writeByte(Mmu &memory, Word address, Byte value) {
     switch (address) {
         case (Mmu::NR41): {
             if (masterAudioEnable) NRx2 = value;
+            // higher the provided length timer, shorter time before channel is disabled
             lengthTimer = MAX_LENGTH_TIMER - value; // bottom 6 bits
             break;
         }
@@ -576,12 +628,17 @@ void Channel4::writeByte(Mmu &memory, Word address, Byte value) {
                     envelopeCurrentVolume = 16 - envelopeCurrentVolume;
                 envelopeCurrentVolume &= 0xF;
             }
+            printf("write nr42 %02x\n", value);
 
             NRx2 = value;
             break;
         }
         case (Mmu::NR43): {
             NRx3 = value;
+            divisorShift = (value >> 4) & 0xF; // top 4 bits
+            widthMode = getBit(value, 3);
+            divisor = value & 0x7; // bottom 3 bits
+            period = divisor << divisorShift;
 
             break;
         }
