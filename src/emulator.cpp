@@ -104,6 +104,7 @@ void Emulator::createGameboyTextures() {
     SDL_SetWindowSize(window, gameboy->ppu.EMULATOR_SCREEN_WIDTH(), gameboy->ppu.EMULATOR_SCREEN_HEIGHT());
 }
 
+
 Uint64 freq = SDL_GetPerformanceFrequency(); 
 void Emulator::run() {
     while (running) {
@@ -133,43 +134,7 @@ void Emulator::run() {
 
 
         // gameboy rendering
-        if (gameboy.has_value()) {
-            if (!paused) {
-                gameboy->runFrame();
-                gameboy->ppu.loadTileData(gameboy->mmu);
-            }
-
-            // set window title from the rom data
-            // SDL_SetWindowTitle(window, gameboy->mmu.title.c_str());
-
-            uint gameboyWidth = gameboy->ppu.EMULATOR_SCREEN_WIDTH();
-            uint gameboyHeight = gameboy->ppu.EMULATOR_SCREEN_HEIGHT();
-            ImVec2 menuSize = ImGui::GetMainViewport()->WorkPos;
-
-            if (showTileData) {
-                int newWindowWidth = gameboy->ppu.EMULATOR_SCREEN_WIDTH() + gameboy->ppu.EMULATOR_TILEDATA_WIDTH();
-                int newWindowHeight = gameboy->ppu.EMULATOR_TILEDATA_HEIGHT() + menuSize.y;
-                SDL_SetWindowSize(window, newWindowWidth, newWindowHeight);
-
-                // section off the tile data from the screen
-                SDL_Rect separatorV = {static_cast<int>(gameboyWidth), 0, 1, static_cast<int>(gameboyHeight + menuSize.y)};
-                SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);
-                SDL_RenderFillRect(renderer, &separatorV);
-
-                SDL_Rect tileDataSection = {static_cast<int>(gameboyWidth + 1), static_cast<int>(menuSize.y), static_cast<int>(gameboy->ppu.EMULATOR_TILEDATA_WIDTH()), static_cast<int>(gameboy->ppu.EMULATOR_TILEDATA_HEIGHT())};
-                SDL_UpdateTexture(tileDataTexture, NULL, gameboy->ppu.tileData.data(), gameboy->ppu.TILEDATA_WIDTH * 3);
-                SDL_RenderCopy(renderer, tileDataTexture, NULL, &tileDataSection);
-            } else {
-                SDL_SetWindowSize(window, gameboy->ppu.EMULATOR_SCREEN_WIDTH(), gameboy->ppu.EMULATOR_SCREEN_HEIGHT() + menuSize.y);
-            }
-
-            SDL_Rect gameboySection = {0, static_cast<int>(menuSize.y), static_cast<int>(gameboyWidth), static_cast<int>(gameboyHeight)};
-            SDL_UpdateTexture(gbTexture, NULL, gameboy->ppu.frameBuffer1.data(), gameboy->ppu.GAMEBOY_WIDTH * 3);
-            SDL_RenderCopy(renderer, gbTexture, NULL, &gameboySection);
-
-            // audio
-            audio.queue(gameboy->apu.takeSamples(), volume);
-        }
+        if (gameboy.has_value()) handleGameboy();
 
         // Draw ImGui
         ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData(), renderer);
@@ -234,6 +199,45 @@ void Emulator::showRamContents() {
         ImGui::EndChild();
     }
     ImGui::End();
+}
+
+
+void Emulator::handleGameboy() {
+    if (!paused) {
+        gameboy->runFrame();
+        gameboy->ppu.loadTileData(gameboy->mmu);
+    }
+
+    // set window title from the rom data
+    // SDL_SetWindowTitle(window, gameboy->mmu.title.c_str());
+
+    uint gameboyWidth = gameboy->ppu.EMULATOR_SCREEN_WIDTH();
+    uint gameboyHeight = gameboy->ppu.EMULATOR_SCREEN_HEIGHT();
+    ImVec2 menuSize = ImGui::GetMainViewport()->WorkPos;
+
+    if (showTileData) {
+        int newWindowWidth = gameboy->ppu.EMULATOR_SCREEN_WIDTH() + gameboy->ppu.EMULATOR_TILEDATA_WIDTH();
+        int newWindowHeight = gameboy->ppu.EMULATOR_TILEDATA_HEIGHT() + menuSize.y;
+        SDL_SetWindowSize(window, newWindowWidth, newWindowHeight);
+
+        // section off the tile data from the screen
+        SDL_Rect separatorV = {static_cast<int>(gameboyWidth), 0, 1, static_cast<int>(gameboyHeight + menuSize.y)};
+        SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);
+        SDL_RenderFillRect(renderer, &separatorV);
+
+        SDL_Rect tileDataSection = {static_cast<int>(gameboyWidth + 1), static_cast<int>(menuSize.y), static_cast<int>(gameboy->ppu.EMULATOR_TILEDATA_WIDTH()), static_cast<int>(gameboy->ppu.EMULATOR_TILEDATA_HEIGHT())};
+        SDL_UpdateTexture(tileDataTexture, NULL, gameboy->ppu.tileData.data(), gameboy->ppu.TILEDATA_WIDTH * 3);
+        SDL_RenderCopy(renderer, tileDataTexture, NULL, &tileDataSection);
+    } else {
+        SDL_SetWindowSize(window, gameboy->ppu.EMULATOR_SCREEN_WIDTH(), gameboy->ppu.EMULATOR_SCREEN_HEIGHT() + menuSize.y);
+    }
+
+    SDL_Rect gameboySection = {0, static_cast<int>(menuSize.y), static_cast<int>(gameboyWidth), static_cast<int>(gameboyHeight)};
+    SDL_UpdateTexture(gbTexture, NULL, gameboy->ppu.frameBuffer1.data(), gameboy->ppu.GAMEBOY_WIDTH * 3);
+    SDL_RenderCopy(renderer, gbTexture, NULL, &gameboySection);
+
+    // audio
+    audio.queue(gameboy->apu.takeSamples(), volume);
 }
 
 

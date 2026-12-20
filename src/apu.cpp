@@ -88,13 +88,13 @@ void Apu::updateSound(Mmu &memory, uint &cycles) {
 }
 
 void Apu::mixer() {
-    float combo = (
-        toFloat(channel1.amplitude) +
-        toFloat(channel2.amplitude) +
-        toFloat(channel3.amplitude) +
-        toFloat(channel4.amplitude)
-    ) / 4.f;
-    // float combo = toFloat(channel1.amplitude);
+    // float combo = (
+    //     toFloat(channel1.amplitude) +
+    //     toFloat(channel2.amplitude) +
+    //     toFloat(channel3.amplitude) +
+    //     toFloat(channel4.amplitude)
+    // ) / 4.f;
+    float combo = toFloat(channel1.amplitude);
     // float combo = toFloat(channel2.amplitude);
     // float combo = toFloat(channel3.amplitude);
     // float combo = toFloat(channel4.amplitude);
