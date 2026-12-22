@@ -1,7 +1,5 @@
-#include <SDL2/SDL.h>
 #include <iostream>
-#include <stdint.h>
-#include <cstdint>
+#include <SDL2/SDL.h>
 #include "cpu/cpu.hpp"
 #include "utils/palette.hpp"
 #include "utils/types.hpp"

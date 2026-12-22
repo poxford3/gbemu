@@ -21,7 +21,7 @@ class Gameboy {
         void start();
         void reset();
         void runFrame();
-        void handleInput(SDL_Event &event);
+        void joyPadProcessor(Byte input, Byte type, bool keyUp); 
         Cpu cpu;
         Ppu ppu;
         Apu apu;
@@ -44,8 +44,6 @@ class Gameboy {
         void updateGraphics(uint cycles);
         void updateAudio(uint cycles);
         void handleInterrupts();
-
-        void joyPadProcessor(Byte input, Byte type, bool keyUp); 
 
         void testWithJson(std::string path);
 };

@@ -50,7 +50,7 @@ void Apu::tickSweep(Mmu &memory) {
 
 void Apu::tickTrameSequencer(Mmu &memory) {
     Byte div = memory.getIoRegister(Mmu::DIV);
-    bool divCounter = isCgb2xSpeed ? getBit(div, 6) : getBit(div, 5);
+    bool divCounter = isCgb2xSpeed ? getBit(div, 5) : getBit(div, 4);
 
     if (prevDivCounter && !divCounter) { // falling edge 1->0
         if (frameSeqCounter % 2 == 0) tickLength(memory);

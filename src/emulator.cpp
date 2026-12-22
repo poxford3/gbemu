@@ -251,7 +251,67 @@ void Emulator::handleInput(SDL_Event &event) {
     }
 
     if (gameboy.has_value()) {
-        gameboy->handleInput(event);
+        // gameboy->handleInput(event);
+            if (event.type == SDL_KEYDOWN) {
+            switch (event.key.keysym.scancode) { // reset bit to mark it as active
+                case SDL_SCANCODE_UP:
+                    gameboy->joyPadProcessor(Gameboy::SELECT_UP, Gameboy::DPAD_SELECT, false); // set bit 2 to 0 for up and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_DOWN:
+                    gameboy->joyPadProcessor(Gameboy::START_DOWN, Gameboy::DPAD_SELECT, false); // set bit 3 to 0 for down and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_LEFT:
+                    gameboy->joyPadProcessor(Gameboy::B_LEFT, Gameboy::DPAD_SELECT, false); // set bit 1 to 0 for left and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_RIGHT:
+                    gameboy->joyPadProcessor(Gameboy::A_RIGHT, Gameboy::DPAD_SELECT, false); // set bit 0 to 0 for right and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_Z: // A
+                    gameboy->joyPadProcessor(Gameboy::A_RIGHT, Gameboy::BUTTON_SELECT, false); // set bit 0 to 0 for select and bit 5 to 0 for buttons
+                    break;
+                case SDL_SCANCODE_X: // B
+                    gameboy->joyPadProcessor(Gameboy::B_LEFT, Gameboy::BUTTON_SELECT, false); // set bit 1 to 0 for select and bit 5 to 0 for buttons
+                    break;
+                case SDL_SCANCODE_RETURN: // Start
+                    gameboy->joyPadProcessor(Gameboy::START_DOWN, Gameboy::BUTTON_SELECT, false); // set bit 3 to 0 for select and bit 5 to 0 for buttons
+                    break;
+                case SDL_SCANCODE_RSHIFT: // Select
+                    gameboy->joyPadProcessor(Gameboy::SELECT_UP, Gameboy::BUTTON_SELECT, false); // set bit 2 to 0 for select and bit 5 to 0 for buttons
+                    break;
+                default:
+                    break;
+            }
+        }
+        if (event.type == SDL_KEYUP) { // up means off
+            switch (event.key.keysym.scancode) {
+                case SDL_SCANCODE_UP:
+                    gameboy->joyPadProcessor(Gameboy::SELECT_UP, Gameboy::DPAD_SELECT, true); // set bit 2 to 1 for up and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_DOWN:
+                    gameboy->joyPadProcessor(Gameboy::START_DOWN, Gameboy::DPAD_SELECT, true); // set bit 3 to 1 for down and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_LEFT:
+                    gameboy->joyPadProcessor(Gameboy::B_LEFT, Gameboy::DPAD_SELECT, true); // set bit 1 to 1 for left and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_RIGHT:
+                    gameboy->joyPadProcessor(Gameboy::A_RIGHT, Gameboy::DPAD_SELECT, true); // set bit 0 to 1 for right and bit 4 to 1 for dpad
+                    break;
+                case SDL_SCANCODE_Z: // A
+                    gameboy->joyPadProcessor(Gameboy::A_RIGHT, Gameboy::BUTTON_SELECT, true); // set bit 0 to 1 for A and bit 5 to 1 for buttons
+                    break;
+                case SDL_SCANCODE_X: // B
+                    gameboy->joyPadProcessor(Gameboy::B_LEFT, Gameboy::BUTTON_SELECT, true); // set bit 1 to 1 for B and bit 5 to 1 for buttons
+                    break;
+                case SDL_SCANCODE_RETURN: // Start
+                    gameboy->joyPadProcessor(Gameboy::START_DOWN, Gameboy::BUTTON_SELECT, true); // set bit 3 to 1 for start and bit 5 to 1 for buttons
+                    break;
+                case SDL_SCANCODE_RSHIFT: // Select
+                    gameboy->joyPadProcessor(Gameboy::SELECT_UP, Gameboy::BUTTON_SELECT, true); // set bit 2 to 1 for select and bit 5 to 1 for buttons
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 }
 

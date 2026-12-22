@@ -101,7 +101,8 @@ class AudioPlayer {
             if ((int)got < frames) {                 // emulator didn't keep up
                 self->underruns++;
                 for (int i = (int)got; i < frames; ++i)
-                    out[i * 2] = out[i * 2 + 1] = self->lastSample;   // hold last value (quieter than a pop)
+                    // out[i * 2] = out[i * 2 + 1] = self->lastSample;   // hold last value (quieter than a pop)
+                    out[i * 2] = out[i * 2 + 1] = 0;
             }
         }
 
